@@ -4,7 +4,8 @@
 
             {{-- LEFT: Logo + Menu --}}
             <div class="flex items-center gap-8">
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
+                <a href="{{ auth()->user()?->isAdmin() ? route('admin.dashboard') : route('dashboard') }}"
+                    class="flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-white grid place-items-center overflow-hidden">
                         <img
                             src="{{ asset('logo asia.png') }}"
@@ -115,9 +116,23 @@
     {{-- MOBILE MENU (simple) --}}
     <div class="md:hidden border-t border-white/10">
         <div class="max-w-7xl mx-auto px-4 py-3 flex gap-2">
-            <a href="{{ route('dashboard') }}" class="px-3 py-2 rounded-xl text-sm font-semibold bg-white/10">Home</a>
-            <a href="{{ route('data.index') }}" class="px-3 py-2 rounded-xl text-sm font-semibold hover:bg-white/10">Database</a>
-            <a href="{{ route('admin.mesin.index') }}" class="px-3 py-2 rounded-xl text-sm font-semibold hover:bg-white/10">Admin</a>
+
+            <a href="{{ auth()->user()?->isAdmin() ? route('admin.dashboard') : route('dashboard') }}"
+               class="px-3 py-2 rounded-xl text-sm font-semibold bg-white/10">
+                Home
+            </a>
+
+            <a href="{{ route('data.index') }}"
+               class="px-3 py-2 rounded-xl text-sm font-semibold hover:bg-white/10">
+                Database
+            </a>
+
+            @if(auth()->user()?->isAdmin())
+                <a href="{{ route('admin.mesin.index') }}"
+                   class="px-3 py-2 rounded-xl text-sm font-semibold hover:bg-white/10">
+                    Admin
+                </a>
+            @endif
         </div>
     </div>
 </nav>

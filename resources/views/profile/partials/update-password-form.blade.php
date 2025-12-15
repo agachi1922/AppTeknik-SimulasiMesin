@@ -1,48 +1,133 @@
-<section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Update Password') }}
-        </h2>
+<form method="post" action="{{ route('password.update') }}" class="space-y-3">
+    @csrf
+    @method('put')
 
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
-        </p>
-    </header>
+    {{-- Password Lama --}}
+    <div x-data="{ show:false }">
+        <label class="text-sm font-semibold text-slate-700">
+            Password Lama
+        </label>
 
-    <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6">
-        @csrf
-        @method('put')
+        <div class="relative mt-1.5">
+            <input
+                :type="show ? 'text' : 'password'"
+                name="current_password"
+                autocomplete="current-password"
+                class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 pr-11
+                       focus:outline-none focus:ring-2 focus:ring-blue-200"
+                required
+            />
 
-        <div>
-            <x-input-label for="update_password_current_password" :value="__('Current Password')" />
-            <x-text-input id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
+            <button type="button"
+                @click="show = !show"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-900 transition"
+            >
+                {{-- eye --}}
+                <svg x-show="!show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M2.458 12C3.732 7.943 7.523 5 12 5
+                             c4.478 0 8.268 2.943 9.542 7
+                             -1.274 4.057-5.064 7-9.542 7
+                             -4.477 0-8.268-2.943-9.542-7z"/>
+                </svg>
+
+                {{-- eye off --}}
+                <svg x-show="show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M13.875 18.825A10.05 10.05 0 0112 19
+                             c-4.478 0-8.268-2.943-9.542-7
+                             a9.956 9.956 0 012.042-3.368"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M6.223 6.223A9.956 9.956 0 0112 5
+                             c4.478 0 8.268 2.943 9.542 7
+                             a9.97 9.97 0 01-4.293 5.818"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M3 3l18 18"/>
+                </svg>
+            </button>
         </div>
+    </div>
 
-        <div>
-            <x-input-label for="update_password_password" :value="__('New Password')" />
-            <x-text-input id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2" />
+    {{-- Password Baru --}}
+    <div x-data="{ show:false }">
+        <label class="text-sm font-semibold text-slate-700">
+            Password Baru
+        </label>
+
+        <div class="relative mt-1.5">
+            <input
+                :type="show ? 'text' : 'password'"
+                name="password"
+                autocomplete="new-password"
+                class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 pr-11
+                       focus:outline-none focus:ring-2 focus:ring-blue-200"
+                required
+            />
+
+            <button type="button"
+                @click="show = !show"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-900 transition">
+                {{-- pakai icon yang sama --}}
+                <svg x-show="!show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M2.458 12C3.732 7.943 7.523 5 12 5
+                             c4.478 0 8.268 2.943 9.542 7
+                             -1.274 4.057-5.064 7-9.542 7
+                             -4.477 0-8.268-2.943-9.542-7z"/>
+                </svg>
+
+                <svg x-show="show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M3 3l18 18"/>
+                </svg>
+            </button>
         </div>
+    </div>
 
-        <div>
-            <x-input-label for="update_password_password_confirmation" :value="__('Confirm Password')" />
-            <x-text-input id="update_password_password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mt-2" />
+    {{-- Konfirmasi --}}
+    <div x-data="{ show:false }">
+        <label class="text-sm font-semibold text-slate-700">
+            Konfirmasi Password
+        </label>
+
+        <div class="relative mt-1.5">
+            <input
+                :type="show ? 'text' : 'password'"
+                name="password_confirmation"
+                autocomplete="new-password"
+                class="w-full rounded-2xl border border-slate-200 px-4 py-2.5 pr-11
+                       focus:outline-none focus:ring-2 focus:ring-blue-200"
+                required
+            />
+
+            <button type="button"
+                @click="show = !show"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-900 transition">
+                <svg x-show="!show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M2.458 12C3.732 7.943 7.523 5 12 5
+                             c4.478 0 8.268 2.943 9.542 7
+                             -1.274 4.057-5.064 7-9.542 7
+                             -4.477 0-8.268-2.943-9.542-7z"/>
+                </svg>
+                <svg x-show="show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M3 3l18 18"/>
+                </svg>
+            </button>
         </div>
+    </div>
 
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
-
-            @if (session('status') === 'password-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-gray-600"
-                >{{ __('Saved.') }}</p>
-            @endif
-        </div>
-    </form>
-</section>
+    <div class="pt-3">
+        <button
+            class="rounded-2xl bg-blue-900 text-white px-6 py-2.5 text-sm font-semibold hover:bg-blue-800">
+            Update Password
+        </button>
+    </div>
+</form>
