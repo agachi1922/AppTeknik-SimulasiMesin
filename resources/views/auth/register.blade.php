@@ -10,7 +10,7 @@
                     {{-- Brand --}}
                     <div class="flex items-center gap-3">
                         <div class="w-11 h-11 rounded-2xl bg-blue-950 grid place-items-center">
-                            <img src="{{ asset('logo asia.png') }}"
+                            <img src="{{ asset('logo ap.png') }}"
                                  class="h-7 object-contain"
                                  onerror="this.style.display='none'">
                         </div>
