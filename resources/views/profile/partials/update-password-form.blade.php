@@ -35,17 +35,15 @@
 
                 {{-- eye off --}}
                 <svg x-show="show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18"/>
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M13.875 18.825A10.05 10.05 0 0112 19
-                             c-4.478 0-8.268-2.943-9.542-7
-                             a9.956 9.956 0 012.042-3.368"/>
+                          d="M10.477 10.477A3 3 0 0012 15a3 3 0 002.523-4.523"/>
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M6.223 6.223A9.956 9.956 0 0112 5
-                             c4.478 0 8.268 2.943 9.542 7
-                             a9.97 9.97 0 01-4.293 5.818"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M3 3l18 18"/>
+                          d="M6.228 6.228A10.05 10.05 0 0112 5
+                              c4.478 0 8.268 2.943 9.542 7
+                              a9.956 9.956 0 01-4.293 5.818"/>
                 </svg>
+
             </button>
         </div>
     </div>
@@ -81,8 +79,13 @@
                 </svg>
 
                 <svg x-show="show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18"/>
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M3 3l18 18"/>
+                          d="M10.477 10.477A3 3 0 0012 15a3 3 0 002.523-4.523"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M6.228 6.228A10.05 10.05 0 0112 5
+                              c4.478 0 8.268 2.943 9.542 7
+                              a9.956 9.956 0 01-4.293 5.818"/>
                 </svg>
             </button>
         </div>
@@ -117,8 +120,13 @@
                              -4.477 0-8.268-2.943-9.542-7z"/>
                 </svg>
                 <svg x-show="show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18"/>
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M3 3l18 18"/>
+                          d="M10.477 10.477A3 3 0 0012 15a3 3 0 002.523-4.523"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M6.228 6.228A10.05 10.05 0 0112 5
+                              c4.478 0 8.268 2.943 9.542 7
+                              a9.956 9.956 0 01-4.293 5.818"/>
                 </svg>
             </button>
         </div>

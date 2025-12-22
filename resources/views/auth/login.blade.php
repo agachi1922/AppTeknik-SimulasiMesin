@@ -3,7 +3,7 @@
 
         <div class="w-full max-w-5xl">
             <div class="grid grid-cols-1 lg:grid-cols-2 overflow-hidden
-                        rounded-3xl bg-white shadow-xl ring-1 ring-slate-200">
+                        rounded-3xl bg-white shadow-[0_30px_80px_-20px_rgba(15,23,42,0.45)] ring-1 ring-slate-200/70">
 
                 {{-- LEFT : LOGIN FORM --}}
                 <div class="p-8 sm:p-10 lg:p-12">
