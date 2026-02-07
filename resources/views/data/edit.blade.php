@@ -24,7 +24,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('data.update', ['data' => $data->id]) }}"
+        <form method="POST" action="{{ route('admin.data.update', ['data' => $data->id]) }}"
               class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
             @csrf
             @method('PUT')

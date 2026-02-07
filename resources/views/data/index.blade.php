@@ -8,10 +8,12 @@
                 <p class="text-slate-600 mt-1">Search, sort, dan kelola data produksi.</p>
             </div>
 
-            <a href="{{ route('data.create') }}"
-               class="inline-flex items-center justify-center rounded-2xl bg-blue-900 text-white px-4 py-2 text-sm font-semibold hover:bg-blue-800">
-                + Tambah Data
-            </a>
+            @if(auth()->user()?->isAdmin())
+                <a href="{{ route('admin.data.create') }}"
+                   class="inline-flex items-center rounded-2xl bg-blue-900 text-white px-4 py-2 text-sm font-semibold hover:bg-blue-800">
+                    + Tambah Data
+                </a>
+            @endif
         </div>
 
 @if (session('success'))
@@ -118,12 +120,12 @@
                             {{-- Aksi --}}
                             <td class="px-5 py-4">
                                 <div class="flex justify-end gap-2 whitespace-nowrap">
-                                    <a href="{{ route('data.edit', $row) }}"
+                                    <a href="{{ route('admin.data.edit', $row) }}"
                                        class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
                                         Edit
                                     </a>
 
-                                    <form method="POST" action="{{ route('data.destroy', $row) }}"
+                                    <form method="POST" action="{{ route('admin.data.destroy', $row) }}"
                                           onsubmit="return confirm('Hapus data ini?')">
                                         @csrf
                                         @method('DELETE')

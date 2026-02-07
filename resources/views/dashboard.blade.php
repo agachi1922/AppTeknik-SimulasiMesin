@@ -83,75 +83,102 @@
             </div>
         </div>
 
-        {{-- Main Grid --}}
-        <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-            {{-- Left: Ringkasan --}}
-            <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-lg font-bold text-slate-900">Ringkasan</h2>
-                    <span class="text-xs font-semibold text-blue-900 bg-blue-50 px-3 py-1 rounded-full">
-                        v1 Simple
-                    </span>
-                </div>
-
-                <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="rounded-3xl border border-slate-200 p-5 hover:bg-slate-50 transition">
-                        <p class="font-semibold text-slate-900">Tambah Data Produksi</p>
-                        <p class="text-sm text-slate-500 mt-1">
-                            Input data mesin & produk, bahan, berat, warna, dan keterangan.
-                        </p>
-                        <a href="{{ route('data.create') }}"
-                           class="mt-3 inline-flex text-sm font-semibold text-blue-900 hover:underline">
-                            Buka Form →
-                        </a>
-                    </div>
-
-                    <div class="rounded-3xl border border-slate-200 p-5 hover:bg-slate-50 transition">
-                        <p class="font-semibold text-slate-900">Database</p>
-                        <p class="text-sm text-slate-500 mt-1">
-                            Cari data cepat, sort, dan pagination.
-                        </p>
-                        <a href="{{ route('data.index') }}"
-                           class="mt-3 inline-flex text-sm font-semibold text-blue-900 hover:underline">
-                            Lihat Data →
-                        </a>
-                    </div>
-                </div>
-
-                <div class="mt-6 rounded-3xl bg-slate-50 border border-slate-200 p-4">
-                    <p class="text-sm text-slate-700">
-                        <span class="font-semibold">Note:</span>
-                        Search bar di atas masih global (sementara). Nanti kita sambung biar search langsung ke tabel database.
+        {{-- Mesin Grid --}}
+        <div class="mt-6 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Daftar Mesin</h2>
+                    <p class="text-sm text-slate-500 mt-1">
+                        Klik kartu mesin untuk melihat rincian, spesifikasi, dan produk terkait.
                     </p>
                 </div>
+
+                {{-- Search mesin (opsional) --}}
+                <form method="GET" action="{{ route('dashboard') }}" class="w-full md:w-[360px]">
+                    <div class="relative">
+                        <input
+                            type="text"
+                            name="m"
+                            value="{{ request('m') }}"
+                            placeholder="Cari mesin (kode/nama/lokasi)…"
+                            class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 pr-20 text-sm
+                                   focus:outline-none focus:ring-2 focus:ring-blue-200"
+                        />
+                        <button
+                            class="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-blue-900 text-white
+                                   px-4 py-2 text-sm font-semibold hover:bg-blue-800"
+                        >
+                            Cari
+                        </button>
+                    </div>
+                </form>
             </div>
 
-            {{-- Right: Activity --}}
-            <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-                <h2 class="text-lg font-bold text-slate-900">Aktivitas Terbaru</h2>
+            @php
+                $machines = $machines ?? collect();
+            @endphp
 
-                @php
-                    $recent = $recent ?? [];
-                @endphp
+            <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                @forelse($machines as $m)
+                    @php
+                        // kalau admin punya route show khusus admin, pakai ini.
+                        // kalau belum ada, tetap aman pakai route('mesin.show', $m)
+                        $detailUrl = auth()->user()?->isAdmin() && \Illuminate\Support\Facades\Route::has('admin.mesin.show')
+                            ? route('admin.mesin.show', $m)
+                            : route('mesin.show', $m);
 
-                <div class="mt-4 space-y-3">
-                    @forelse ($recent as $item)
-                        <div class="rounded-2xl border border-slate-200 p-4 hover:bg-slate-50 transition">
-                            <p class="font-semibold text-slate-900">{{ $item['title'] }}</p>
-                            <p class="text-sm text-slate-500 mt-1">{{ $item['meta'] }}</p>
+                        $badge = $m->is_active ?? true;
+                    @endphp
+
+                    <a href="{{ $detailUrl }}"
+                       class="group rounded-3xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                                    {{ $m->kode ?? '—' }}
+                                </p>
+                                <h3 class="mt-1 text-lg font-extrabold text-slate-900 truncate group-hover:text-blue-900">
+                                    {{ $m->nama ?? 'Mesin' }}
+                                </h3>
+                                <p class="mt-1 text-sm text-slate-500 truncate">
+                                    {{ $m->lokasi ?? '-' }}
+                                </p>
+                            </div>
+
+                            @if($badge)
+                                <span class="shrink-0 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    Active
+                                </span>
+                            @else
+                                <span class="shrink-0 text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                    Inactive
+                                </span>
+                            @endif
                         </div>
-                    @empty
-                        <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50">
-                            <p class="text-sm text-slate-600">Belum ada aktivitas.</p>
+
+                        {{-- Mini info bar --}}
+                        <div class="mt-4 rounded-2xl bg-slate-50 border border-slate-200 p-3">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-slate-600">Lihat Detail</span>
+                                <span class="font-semibold text-blue-900 group-hover:underline">Buka →</span>
+                            </div>
                         </div>
-                    @endforelse
+                    </a>
+                @empty
+                    <div class="col-span-full">
+                        <div class="rounded-3xl border border-slate-200 bg-slate-50 p-6 text-center">
+                            <p class="text-sm text-slate-600">Belum ada data mesin.</p>
+                        </div>
+                    </div>
+                @endforelse
+            </div>
+
+            {{-- kalau $machines paginate --}}
+            @if(method_exists($machines, 'links'))
+                <div class="mt-5">
+                    {{ $machines->links() }}
                 </div>
-
-                <button class="w-full mt-4 rounded-2xl border border-slate-200 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                    Lihat Semua
-                </button>
-            </div>
+            @endif
         </div>
 
     </div>

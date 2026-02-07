@@ -96,13 +96,6 @@
                                        class="rounded border-slate-300 text-blue-900">
                                 Ingat saya
                             </label>
-
-                            @if (Route::has('password.request'))
-                                <a href="{{ route('password.request') }}"
-                                   class="text-blue-900 font-semibold hover:underline">
-                                    Lupa password?
-                                </a>
-                            @endif
                         </div>
 
                         {{-- Submit --}}
