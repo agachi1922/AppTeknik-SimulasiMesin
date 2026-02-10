@@ -1,138 +1,194 @@
 <nav class="bg-blue-950 text-white border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="h-16 flex items-center justify-between">
+  @php
+    use Illuminate\Support\Facades\Route;
 
-            {{-- LEFT: Logo + Menu --}}
-            <div class="flex items-center gap-8">
-                <a href="{{ auth()->user()?->isAdmin() ? route('admin.dashboard') : route('dashboard') }}"
-                    class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-white grid place-items-center overflow-hidden">
-                        <img
-                            src="{{ asset('logo asia.png') }}"
-                            alt="Asia Plastik"
-                            class="h-7 w-auto object-contain"
-                            onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"
-                        >
+    $linkBase = "px-3 py-2 rounded-xl text-sm font-semibold hover:bg-white/10 transition inline-flex items-center gap-2";
+    $active   = "bg-white/10";
+    $ddPanel  = "absolute left-0 mt-2 w-60 bg-white text-slate-800 rounded-2xl shadow-xl border border-slate-200 overflow-hidden";
+    $ddItem   = "block px-4 py-3 text-sm font-semibold hover:bg-slate-50";
+    $isAdmin  = auth()->user()?->isAdmin();
 
-                        <div class="hidden w-full h-full bg-white/10 place-items-center font-bold text-blue-900">
-                            A
-                        </div>
-                    </div>
+    $isActive = fn($pattern) => request()->routeIs($pattern) ? $active : '';
 
-                    <div class="leading-tight">
-                        <div class="font-bold">Asia Plastik</div>
-                        <div class="text-xs text-blue-100">APP Teknik</div>
-                    </div>
-                </a>
+    // safe route helper (biar gak error kalau route belum ada)
+    $href = function (string $name, string $fallback = '#') {
+      return Route::has($name) ? route($name) : $fallback;
+    };
+  @endphp
 
-                <div class="hidden md:flex items-center gap-2">
-                    @php
-                        $linkClass = "px-3 py-2 rounded-xl text-sm font-semibold hover:bg-white/10 transition";
-                        $activeClass = "bg-white/10";
-                    @endphp
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="h-16 flex items-center justify-between">
 
-                    <a href="{{ auth()->user()?->isAdmin() ? route('admin.dashboard') : route('dashboard') }}"
-                       class="{{ $linkClass }} {{ request()->routeIs('dashboard') || request()->routeIs('admin.dashboard') ? $activeClass : '' }}">
-                        Home
-                    </a>
+      {{-- LEFT --}}
+      <div class="flex items-center gap-8">
 
-                    <a href="{{ route('data.index') }}"
-                       class="{{ $linkClass }} {{ request()->routeIs('data.*') ? $activeClass : '' }}">
-                        Database
-                    </a>
+        {{-- Brand --}}
+        <a href="{{ $isAdmin ? $href('admin.dashboard') : $href('dashboard') }}"
+           class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white grid place-items-center overflow-hidden">
+            <img
+              src="{{ asset('logo asia.png') }}"
+              alt="Asia Plastik"
+              class="h-7 w-auto object-contain"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"
+            >
+            <div class="hidden w-full h-full bg-white/10 place-items-center font-bold text-blue-900">A</div>
+          </div>
 
-                    {{-- Admin dropdown (khusus admin) --}}
-                    @if(auth()->user()?->isAdmin())
-                        <div x-data="{ open:false }" class="relative">
-                            <button
-                                @click="open = !open"
-                                @click.outside="open = false"
-                                class="{{ $linkClass }} flex items-center gap-2"
-                            >
-                                Admin
-                                <svg class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                </svg>
-                            </button>
+          <div class="leading-tight">
+            <div class="font-bold">Asia Plastik</div>
+            <div class="text-xs text-blue-100">APP Teknik</div>
+          </div>
+        </a>
 
-                            <div
-                                x-show="open"
-                                x-transition.origin.top.left
-                                x-cloak
-                                class="absolute left-0 mt-2 w-56 bg-white text-slate-800 rounded-2xl shadow-xl border border-slate-200 overflow-hidden"
-                            >
-                                <a href="{{ route('admin.mesin.index') }}"
-                                   class="block px-4 py-3 text-sm font-semibold hover:bg-slate-50">
-                                    Master Mesin
-                                </a>
+        {{-- Desktop menu --}}
+        <div class="hidden md:flex items-center gap-2">
 
-                                <a href="{{ route('data.index') }}"
-                                   class="block px-4 py-3 text-sm font-semibold hover:bg-slate-50">
-                                    Data Produksi
-                                </a>
-                            </div>
-                        </div>
-                    @endif
+          <a href="{{ $isAdmin ? $href('admin.dashboard') : $href('dashboard') }}"
+             class="{{ $linkBase }} {{ request()->routeIs('dashboard') || request()->routeIs('admin.dashboard') ? $active : '' }}">
+            Home
+          </a>
 
-                </div>
+          {{-- TEKNISI (dropdown) --}}
+          <div x-data="{ open:false }" class="relative">
+            <button @click="open = !open" @click.outside="open = false"
+                    class="{{ $linkBase }} {{ $isActive('teknisi.*') }}"
+                    type="button">
+              Teknisi
+              <svg class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+
+            <div x-show="open" x-transition.origin.top.left x-cloak class="{{ $ddPanel }}">
+              <a href="{{ $href('teknisi.laporan-harian.index') }}" class="{{ $ddItem }}">
+                Laporan Harian Pemeriksaan Mesin
+              </a>
+              <a href="{{ $href('teknisi.troubleshooting.index') }}" class="{{ $ddItem }}">
+                Laporan Troubleshooting
+              </a>
             </div>
+          </div>
 
-            {{-- RIGHT: Profile dropdown --}}
+          {{-- MAINTENANCE (dropdown) --}}
+          <div x-data="{ open:false }" class="relative">
+            <button @click="open = !open" @click.outside="open = false"
+                    class="{{ $linkBase }} {{ $isActive('maintenance.*') }}"
+                    type="button">
+              Maintenance
+              <svg class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+
+            <div x-show="open" x-transition.origin.top.left x-cloak class="{{ $ddPanel }}">
+              <a href="{{ $href('maintenance.perbaikan-harian.index') }}" class="{{ $ddItem }}">
+                Laporan Perbaikan Harian Maintenance
+              </a>
+              <a href="{{ $href('maintenance.suhu.index') }}" class="{{ $ddItem }}">
+                Laporan Suhu Mesin
+              </a>
+              <a href="{{ $href('maintenance.dashboard.index') }}" class="{{ $ddItem }}">
+                Dashboard Preventive
+              </a>
+            </div>
+          </div>
+
+          {{-- Admin dropdown (khusus admin) --}}
+          @if($isAdmin)
             <div x-data="{ open:false }" class="relative">
-                <button @click="open=!open" @click.outside="open=false"
-                        class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/10 transition">
-                    <div class="w-9 h-9 rounded-full bg-white/10 grid place-items-center font-bold">
-                        {{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 1)) }}
-                    </div>
-                    <div class="hidden sm:block text-left">
-                        <div class="text-sm font-bold leading-4">{{ Auth::user()->name }}</div>
-                        <div class="text-xs text-blue-100">{{ Auth::user()->email }}</div>
-                    </div>
-                    <svg class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </button>
+              <button @click="open = !open" @click.outside="open = false"
+                      class="{{ $linkBase }} {{ $isActive('admin.*') }}"
+                      type="button">
+                Admin
+                <svg class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </button>
 
-                <div x-show="open" x-cloak
-                     class="absolute right-0 mt-2 w-56 bg-white text-slate-800 rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
-                    <a href="{{ route('profile.edit') }}"
-                       class="block px-4 py-3 text-sm font-semibold hover:bg-slate-50">
-                        Edit Profile
-                    </a>
-
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit"
-                                class="w-full text-left px-4 py-3 text-sm font-semibold hover:bg-slate-50">
-                            Logout
-                        </button>
-                    </form>
-                </div>
+              <div x-show="open" x-transition.origin.top.left x-cloak class="{{ $ddPanel }}">
+                <a href="{{ $href('admin.mesin.index') }}" class="{{ $ddItem }}">Master Mesin</a>
+                <a href="{{ $href('data.index') }}" class="{{ $ddItem }}">Data Produksi</a>
+              </div>
             </div>
+          @endif
 
         </div>
+      </div>
+
+      {{-- RIGHT: Profile --}}
+      <div x-data="{ open:false }" class="relative">
+        <button @click="open=!open" @click.outside="open=false"
+                class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/10 transition">
+          <div class="w-9 h-9 rounded-full bg-white/10 grid place-items-center font-bold">
+            {{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 1)) }}
+          </div>
+          <div class="hidden sm:block text-left">
+            <div class="text-sm font-bold leading-4">{{ Auth::user()->name }}</div>
+            <div class="text-xs text-blue-100">{{ Auth::user()->email }}</div>
+          </div>
+          <svg class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+
+        <div x-show="open" x-cloak
+             class="absolute right-0 mt-2 w-56 bg-white text-slate-800 rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+          <a href="{{ $href('profile.edit') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-slate-50">
+            Edit Profile
+          </a>
+          <form method="POST" action="{{ $href('logout') }}">
+            @csrf
+            <button type="submit" class="w-full text-left px-4 py-3 text-sm font-semibold hover:bg-slate-50">
+              Logout
+            </button>
+          </form>
+        </div>
+      </div>
+
     </div>
+  </div>
 
-    {{-- MOBILE MENU (simple) --}}
-    <div class="md:hidden border-t border-white/10">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex gap-2">
+  {{-- MOBILE MENU --}}
+  <div class="md:hidden border-t border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-2">
 
-            <a href="{{ auth()->user()?->isAdmin() ? route('admin.dashboard') : route('dashboard') }}"
-               class="px-3 py-2 rounded-xl text-sm font-semibold bg-white/10">
-                Home
-            </a>
+      <div class="flex gap-2 flex-wrap">
+        <a href="{{ $isAdmin ? $href('admin.dashboard') : $href('dashboard') }}"
+           class="px-3 py-2 rounded-xl text-sm font-semibold {{ request()->routeIs('dashboard') || request()->routeIs('admin.dashboard') ? 'bg-white/10' : 'hover:bg-white/10' }}">
+          Home
+        </a>
 
-            <a href="{{ route('data.index') }}"
-               class="px-3 py-2 rounded-xl text-sm font-semibold hover:bg-white/10">
-                Database
-            </a>
+        <div x-data="{ open:false }" class="w-full">
+          <button @click="open=!open" type="button"
+                  class="w-full px-3 py-2 rounded-xl text-sm font-semibold hover:bg-white/10 flex items-center justify-between">
+            Menu & Modul
+            <svg class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
 
-            @if(auth()->user()?->isAdmin())
-                <a href="{{ route('admin.mesin.index') }}"
-                   class="px-3 py-2 rounded-xl text-sm font-semibold hover:bg-white/10">
-                    Admin
-                </a>
+          <div x-show="open" x-cloak class="mt-2 rounded-2xl border border-white/10 overflow-hidden">
+
+            {{-- Teknisi --}}
+            <a href="{{ $href('teknisi.laporan-harian.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">Teknisi • Laporan Harian</a>
+            <a href="{{ $href('teknisi.troubleshooting.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">Teknisi • Troubleshooting</a>
+
+            <div class="h-px bg-white/10"></div>
+
+            {{-- Maintenance --}}
+            <a href="{{ $href('maintenance.perbaikan-harian.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">Maintenance • Perbaikan Harian</a>
+            <a href="{{ $href('maintenance.suhu.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">Maintenance • Suhu Mesin</a>
+            <a href="{{ $href('maintenance.dashboard.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">Maintenance • Dashboard Preventive</a>
+
+            @if($isAdmin)
+              <div class="h-px bg-white/10"></div>
+              <a href="{{ $href('admin.mesin.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">Admin • Master Mesin</a>
             @endif
+          </div>
         </div>
+      </div>
+
     </div>
+  </div>
 </nav>

@@ -251,8 +251,8 @@
                             <div class="text-xs text-slate-500">
                                 <span>
                                     Last Seen:
-                                    <b class="text-slate-700">
-                                        {{ $m->last_seen_at ? \Carbon\Carbon::parse($m->last_seen_at)->timezone('Asia/Jakarta')->format('H:i:s') : '-' }}
+                                    <b class="text-slate-700" id="clock">
+                                        {{ now('Asia/Jakarta')->format('H:i:s') }}
                                     </b>
                                 </span>
                                 <span class="text-slate-300 mx-2">•</span>
@@ -316,3 +316,23 @@
     window.location.reload();
   }, 10000);
 </script>
+
+<script>
+    function updateClock() {
+        const now = new Date();
+
+        const formatter = new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Jakarta',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+        });
+
+        document.getElementById('clock').textContent = formatter.format(now);
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+</script>
+

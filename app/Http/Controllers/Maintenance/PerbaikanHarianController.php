@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Http\Controllers\Maintenance;
+
+use App\Http\Controllers\Controller;
+use App\Models\Machine;
+use App\Models\Maintenance\MaintenanceRepairLog;
+use Illuminate\Http\Request;
+
+class PerbaikanHarianController extends Controller
+{
+  public function index(Request $request)
+  {
+    $q = $request->get('q');
+    $qTanggal = $request->get('tanggal');
+    $qMesin = $request->get('mesin_id');
+    $qBreakdown = $request->get('breakdown'); // 1/0/null
+
+    $mesins = Machine::orderBy('kode')->get();
+
+    $logs = MaintenanceRepairLog::with('mesin')
+      ->when($q, function ($qq) use ($q) {
+        $qq->where(function ($w) use ($q) {
+          $w->where('permasalahan', 'like', "%{$q}%")
+            ->orWhere('perbaikan', 'like', "%{$q}%")
+            ->orWhere('pic', 'like', "%{$q}%")
+            ->orWhere('sparepart', 'like', "%{$q}%")
+            ->orWhere('catatan', 'like', "%{$q}%");
+        });
+      })
+      ->when($qTanggal, fn($qq) => $qq->whereDate('tanggal', $qTanggal))
+      ->when($qMesin, fn($qq) => $qq->where('mesin_id', $qMesin))
+      ->when($qBreakdown !== null && $qBreakdown !== '', fn($qq) => $qq->where('is_breakdown', (bool)$qBreakdown))
+      ->latest('tanggal')
+      ->latest('id')
+      ->paginate(15)
+      ->withQueryString();
+
+    return view('maintenance.perbaikan-harian.index', compact('logs','mesins','q','qTanggal','qMesin','qBreakdown'));
+  }
+
+  public function create()
+  {
+    $mesins = Machine::orderBy('kode')->get();
+    return view('maintenance.perbaikan-harian.create', compact('mesins'));
+  }
+
+  public function store(Request $request)
+  {
+    $data = $request->validate([
+      'tanggal' => ['required','date'],
+      'mesin_id' => ['nullable','integer'],
+      'permasalahan' => ['required','string','min:5'],
+      'perbaikan' => ['nullable','string'],
+      'pic' => ['nullable','string','max:100'],
+      'sparepart' => ['nullable','string'],
+      'is_breakdown' => ['nullable'],
+      'downtime_start' => ['nullable','date'],
+      'downtime_end' => ['nullable','date'],
+      'catatan' => ['nullable','string'],
+    ]);
+
+    $isBreakdown = (bool)($request->input('is_breakdown'));
+    $data['is_breakdown'] = $isBreakdown;
+
+    // hitung downtime_minutes kalau start/end ada
+    $data['downtime_minutes'] = null;
+    if (!empty($data['downtime_start']) && !empty($data['downtime_end'])) {
+      $start = \Carbon\Carbon::parse($data['downtime_start']);
+      $end   = \Carbon\Carbon::parse($data['downtime_end']);
+      $mins  = $end->greaterThan($start) ? $start->diffInMinutes($end) : null;
+      $data['downtime_minutes'] = $mins;
+    }
+
+    $log = MaintenanceRepairLog::create([
+      ...$data,
+      'created_by' => auth()->id(),
+    ]);
+
+    return redirect()->route('maintenance.perbaikan-harian.show', $log)
+      ->with('status', 'Laporan perbaikan harian berhasil disimpan.');
+  }
+
+  public function show(MaintenanceRepairLog $log)
+  {
+    $log->load(['mesin','creator']);
+    return view('maintenance.perbaikan-harian.show', compact('log'));
+  }
+
+  public function edit(MaintenanceRepairLog $log)
+  {
+    $mesins = Machine::orderBy('kode')->get();
+    return view('maintenance.perbaikan-harian.edit', compact('log','mesins'));
+  }
+
+  public function update(Request $request, MaintenanceRepairLog $log)
+  {
+    $data = $request->validate([
+      'tanggal' => ['required','date'],
+      'mesin_id' => ['nullable','integer'],
+      'permasalahan' => ['required','string','min:5'],
+      'perbaikan' => ['nullable','string'],
+      'pic' => ['nullable','string','max:100'],
+      'sparepart' => ['nullable','string'],
+      'is_breakdown' => ['nullable'],
+      'downtime_start' => ['nullable','date'],
+      'downtime_end' => ['nullable','date'],
+      'catatan' => ['nullable','string'],
+    ]);
+
+    $data['is_breakdown'] = (bool)($request->input('is_breakdown'));
+
+    $data['downtime_minutes'] = null;
+    if (!empty($data['downtime_start']) && !empty($data['downtime_end'])) {
+      $start = \Carbon\Carbon::parse($data['downtime_start']);
+      $end   = \Carbon\Carbon::parse($data['downtime_end']);
+      $data['downtime_minutes'] = $end->greaterThan($start) ? $start->diffInMinutes($end) : null;
+    }
+
+    $log->update($data);
+
+    return redirect()->route('maintenance.perbaikan-harian.show', $log)
+      ->with('status', 'Laporan perbaikan harian berhasil diperbarui.');
+  }
+
+  public function print(MaintenanceRepairLog $log)
+  {
+    $log->load(['mesin','creator']);
+    return view('maintenance.perbaikan-harian.print', compact('log'));
+  }
+}
