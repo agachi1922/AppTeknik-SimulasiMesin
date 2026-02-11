@@ -1,26 +1,52 @@
-<!doctype html>
+<!DOCTYPE html>
 <html>
 <head>
-  <meta charset="utf-8">
-  <title>Print Suhu Mesin</title>
-  <style>
-    body{font-family:Arial;font-size:12px}
-    table{width:100%;border-collapse:collapse}
-    td,th{border:1px solid #000;padding:6px;vertical-align:top}
-    h2{margin:0 0 12px 0}
-  </style>
+<meta charset="utf-8">
+<title>Laporan Suhu Mesin</title>
+<style>
+  body { font-family: Arial, sans-serif; font-size: 11px; }
+  h2 { margin-bottom: 4px }
+  table { width:100%; border-collapse: collapse; }
+  th, td { border:1px solid #000; padding:4px; text-align:center }
+  th { background:#eee }
+  .left { text-align:left }
+</style>
 </head>
 <body onload="window.print()">
-  <h2>LAPORAN SUHU MESIN</h2>
 
-  <table>
-    <tr><th width="180">Tanggal</th><td>{{ $log->tanggal?->format('d-m-Y') }}</td></tr>
-    <tr><th>Jam</th><td>{{ substr($log->jam,0,5) }}</td></tr>
-    <tr><th>Mesin</th><td>{{ $log->mesin?->kode ?? '-' }}</td></tr>
-    <tr><th>Titik</th><td>{{ $log->titik }}</td></tr>
-    <tr><th>Suhu</th><td>{{ $log->suhu }} °C</td></tr>
-    <tr><th>PIC</th><td>{{ $log->pic ?? '-' }}</td></tr>
-    <tr><th>Keterangan</th><td>{{ $log->keterangan ?? '-' }}</td></tr>
-  </table>
+<h2>LAPORAN SUHU MESIN</h2>
+<p>Bulan: {{ \Carbon\Carbon::create()->month($bulan)->translatedFormat('F') }} {{ $tahun }}</p>
+
+<table>
+  <thead>
+    <tr>
+      <th class="left">Mesin</th>
+      <th class="left">Motor</th>
+      @foreach($dates as $dt)
+        <th>{{ \Carbon\Carbon::parse($dt)->day }}</th>
+      @endforeach
+    </tr>
+  </thead>
+  <tbody>
+    @foreach($matrix as $mesinKode => $cfg)
+      @foreach($cfg['motors'] as $i => $motor)
+        <tr>
+          @if($i==0)
+            <td rowspan="{{ count($cfg['motors']) }}" class="left">
+              <b>{{ $mesinKode }}</b><br>
+              {{ $cfg['machine']->nama ?? '' }}
+            </td>
+          @endif
+          <td class="left">{{ $motor }}</td>
+
+          @foreach($dates as $dt)
+            <td>{{ $values[$mesinKode][$motor][$dt] ?? '-' }}</td>
+          @endforeach
+        </tr>
+      @endforeach
+    @endforeach
+  </tbody>
+</table>
+
 </body>
 </html>

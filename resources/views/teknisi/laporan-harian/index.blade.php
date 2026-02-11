@@ -68,6 +68,7 @@
               <th class="px-5 py-3 text-left font-bold">Shift</th>
               <th class="px-5 py-3 text-left font-bold">Produk</th>
               <th class="px-5 py-3 text-left font-bold">PIC</th>
+              <th class="px-5 py-3 text-left font-bold">Waktu Input</th>
               <th class="px-5 py-3 text-right font-bold w-[140px]">Aksi</th>
             </tr>
           </thead>
@@ -76,7 +77,7 @@
             @forelse($reports as $r)
               <tr class="hover:bg-slate-50">
                 <td class="px-5 py-3 font-semibold text-slate-900 whitespace-nowrap">
-                  {{ $r->tanggal?->format('d-m-Y') }}
+                  {{ $r->tanggal?->format('d/m/Y') }}
                 </td>
 
                 <td class="px-5 py-3 text-slate-700">
@@ -96,6 +97,14 @@
 
                 <td class="px-5 py-3 text-slate-700">
                   {{ $r->pic ?? '-' }}
+                </td>
+
+                <td class="px-5 py-3 whitespace-nowrap">
+                  <span class="text-xs font-semibold text-slate-800">
+                    {{ optional($r->updated_at ?? $r->created_at)
+                        ->timezone('Asia/Jakarta')
+                        ->format('d/m/y H:i') }}
+                  </span>
                 </td>
 
                 <td class="px-5 py-3 text-right whitespace-nowrap">

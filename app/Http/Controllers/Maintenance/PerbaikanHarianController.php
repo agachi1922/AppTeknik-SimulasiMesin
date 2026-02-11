@@ -87,41 +87,75 @@ class PerbaikanHarianController extends Controller
     return view('maintenance.perbaikan-harian.show', compact('log'));
   }
 
+    public function showJson(MaintenanceRepairLog $log)
+    {
+      $log->load('mesin');
+
+      return response()->json([
+        'id' => $log->id,
+        'tanggal' => optional($log->tanggal)->toDateString(),
+        'mesin' => $log->mesin ? [
+          'id' => $log->mesin->id,
+          'kode' => $log->mesin->kode,
+          'nama' => $log->mesin->nama,
+        ] : null,
+        'mesin_id' => $log->mesin_id,
+        'pic' => $log->pic,
+        'sparepart' => $log->sparepart,
+        'permasalahan' => $log->permasalahan,
+        'perbaikan' => $log->perbaikan,
+        'is_breakdown' => (bool) $log->is_breakdown,
+        'downtime_start' => $log->downtime_start ? $log->downtime_start->format('Y-m-d\TH:i') : null,
+        'downtime_end' => $log->downtime_end ? $log->downtime_end->format('Y-m-d\TH:i') : null,
+        'downtime_minutes' => $log->downtime_minutes,
+        'catatan' => $log->catatan,
+      ]);
+    }
+
   public function edit(MaintenanceRepairLog $log)
   {
     $mesins = Machine::orderBy('kode')->get();
     return view('maintenance.perbaikan-harian.edit', compact('log','mesins'));
   }
 
-  public function update(Request $request, MaintenanceRepairLog $log)
-  {
-    $data = $request->validate([
-      'tanggal' => ['required','date'],
-      'mesin_id' => ['nullable','integer'],
-      'permasalahan' => ['required','string','min:5'],
-      'perbaikan' => ['nullable','string'],
-      'pic' => ['nullable','string','max:100'],
-      'sparepart' => ['nullable','string'],
-      'is_breakdown' => ['nullable'],
-      'downtime_start' => ['nullable','date'],
-      'downtime_end' => ['nullable','date'],
-      'catatan' => ['nullable','string'],
-    ]);
+    public function update(Request $request, MaintenanceRepairLog $log)
+    {
+      $data = $request->validate([
+        'tanggal' => ['required','date'],
+        'mesin_id' => ['nullable','integer'],
+        'permasalahan' => ['required','string','min:5'],
+        'perbaikan' => ['nullable','string'],
+        'pic' => ['nullable','string','max:100'],
+        'sparepart' => ['nullable','string'],
+        'is_breakdown' => ['nullable'],
+        'downtime_start' => ['nullable','date'],
+        'downtime_end' => ['nullable','date'],
+        'catatan' => ['nullable','string'],
+      ]);
 
-    $data['is_breakdown'] = (bool)($request->input('is_breakdown'));
+      $data['is_breakdown'] = (bool)($request->input('is_breakdown'));
 
-    $data['downtime_minutes'] = null;
-    if (!empty($data['downtime_start']) && !empty($data['downtime_end'])) {
-      $start = \Carbon\Carbon::parse($data['downtime_start']);
-      $end   = \Carbon\Carbon::parse($data['downtime_end']);
-      $data['downtime_minutes'] = $end->greaterThan($start) ? $start->diffInMinutes($end) : null;
+      $data['downtime_minutes'] = null;
+      if (!empty($data['downtime_start']) && !empty($data['downtime_end'])) {
+        $start = \Carbon\Carbon::parse($data['downtime_start']);
+        $end   = \Carbon\Carbon::parse($data['downtime_end']);
+        $data['downtime_minutes'] = $end->greaterThan($start) ? $start->diffInMinutes($end) : null;
+      }
+
+      $log->update($data);
+
+      // ✅ kalau dari fetch (json)
+      if ($request->expectsJson()) {
+        return response()->json([
+          'ok' => true,
+          'message' => 'Perbaikan harian berhasil diperbarui.',
+        ]);
+      }
+
+      // fallback kalau submit form biasa
+      return redirect()->route('maintenance.perbaikan-harian.show', $log)
+        ->with('status', 'Laporan perbaikan harian berhasil diperbarui.');
     }
-
-    $log->update($data);
-
-    return redirect()->route('maintenance.perbaikan-harian.show', $log)
-      ->with('status', 'Laporan perbaikan harian berhasil diperbarui.');
-  }
 
   public function print(MaintenanceRepairLog $log)
   {
