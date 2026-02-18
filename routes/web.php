@@ -134,6 +134,10 @@ Route::middleware(['auth', 'admin'])
         ->name('troubleshooting.update');
       Route::get('/troubleshooting/{log}/print', [TroubleshootingController::class, 'print'])
         ->name('troubleshooting.print');
+        Route::get('/troubleshooting/{log}/json',
+            [TroubleshootingController::class, 'showJson']
+        )->name('troubleshooting.json');
+
     });
 
 
@@ -154,6 +158,8 @@ Route::middleware(['auth', 'admin'])
         ->name('perbaikan-harian.update');
       Route::get('/laporan-perbaikan-harian/{log}/print', [PerbaikanHarianController::class, 'print'])
         ->name('perbaikan-harian.print');
+      Route::get('/laporan-perbaikan-harian/{log}/json', [PerbaikanHarianController::class, 'showJson'])
+        ->name('perbaikan-harian.json');
 
       Route::get('/laporan-suhu', [SuhuMesinController::class, 'index'])
         ->name('suhu.index');
@@ -171,5 +177,6 @@ Route::middleware(['auth', 'admin'])
       Route::get('/dashboard-preventive', [DashboardPreventiveController::class, 'index'])
         ->name('dashboard.index');
     });
+
 
 require __DIR__ . '/auth.php';

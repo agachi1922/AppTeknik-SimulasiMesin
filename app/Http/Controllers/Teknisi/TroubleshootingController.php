@@ -42,25 +42,23 @@ class TroubleshootingController extends Controller
     return view('teknisi.troubleshooting.create', compact('mesins'));
   }
 
-  public function store(Request $request)
-  {
-    $data = $request->validate([
-      'tanggal' => ['required','date'],
-      'mesin_id' => ['nullable','integer'],
-      'permasalahan' => ['required','string','min:5'],
-      'perbaikan' => ['nullable','string'],
-      'pic' => ['nullable','string','max:100'],
-      'sparepart' => ['nullable','string'],
-    ]);
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'tanggal' => ['required','date'],
+            'mesin_id' => ['nullable','integer'],
+            'pic' => ['nullable','string','max:100'],
+            'sparepart' => ['nullable','string'],
+            'permasalahan' => ['required','string'],
+            'perbaikan' => ['nullable','string'],
+        ]);
 
-    $log = TroubleshootingLog::create([
-      ...$data,
-      'created_by' => auth()->id(),
-    ]);
+        TroubleshootingLog::create($data);
 
-    return redirect()->route('teknisi.troubleshooting.show', $log)
-      ->with('status', 'Laporan troubleshooting berhasil disimpan.');
-  }
+        return redirect()
+            ->route('teknisi.troubleshooting.index')
+            ->with('status', 'Troubleshooting berhasil ditambahkan.');
+    }
 
   public function show(TroubleshootingLog $log)
   {
@@ -74,26 +72,42 @@ class TroubleshootingController extends Controller
     return view('teknisi.troubleshooting.edit', compact('log','mesins'));
   }
 
-  public function update(Request $request, TroubleshootingLog $log)
-  {
-    $data = $request->validate([
-      'tanggal' => ['required','date'],
-      'mesin_id' => ['nullable','integer'],
-      'permasalahan' => ['required','string','min:5'],
-      'perbaikan' => ['nullable','string'],
-      'pic' => ['nullable','string','max:100'],
-      'sparepart' => ['nullable','string'],
-    ]);
+    public function update(Request $request, TroubleshootingLog $log)
+    {
+        $data = $request->validate([
+            'tanggal' => ['required', 'date'],
+            'mesin_id' => ['nullable', 'integer'],
+            'pic' => ['nullable', 'string', 'max:100'],
+            'sparepart' => ['nullable', 'string'],
+            'permasalahan' => ['required', 'string'],
+            'perbaikan' => ['nullable', 'string'],
+        ]);
 
-    $log->update($data);
+        $log->update($data);
 
-    return redirect()->route('teknisi.troubleshooting.show', $log)
-      ->with('status', 'Laporan troubleshooting berhasil diperbarui.');
-  }
+        // ✅ kalau dipanggil via fetch (modal), balikin JSON
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'Updated',
+            ]);
+        }
+
+        // ✅ kalau normal form, tetap redirect
+        return redirect()
+            ->route('teknisi.troubleshooting.index')
+            ->with('status', 'Troubleshooting berhasil diperbarui.');
+    }
 
   public function print(TroubleshootingLog $log)
   {
     $log->load(['mesin','creator']);
     return view('teknisi.troubleshooting.print', compact('log'));
   }
+
+    public function showJson(TroubleshootingLog $log)
+    {
+        return response()->json($log->load('mesin'));
+    }
+
 }
