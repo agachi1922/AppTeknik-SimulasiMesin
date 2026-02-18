@@ -109,14 +109,14 @@ class DashboardController extends Controller
 
         // ✅ stats untuk operator (tetap)
         $stats = [
-            'total_mesin'  => Machine::count(),
-            'mesin_aktif'  => Machine::where('is_active', true)->count(),
-            'total_data'   => Production::count(),
-            'hari_ini'     => Production::whereDate('created_at', $today)->count(),
+            'total_mesin'      => Machine::count(),
+            'mesin_aktif'      => Machine::where('is_active', true)->count(),
+            'total_data'       => Production::count(),
+            'hari_ini'         => Production::whereDate('created_at', $today)->count(),
 
-            // ✅ ambil dari TICKETS (bukan Production)
-            'issue_open'   => Ticket::whereIn('status', ['OPEN','IN_PROGRESS'])->count(),
-            'issue_closed' => Ticket::where('status', 'DONE')->count(),
+            'issue_open'       => Ticket::where('status','OPEN')->count(),
+            'issue_inprogress' => Ticket::where('status','IN_PROGRESS')->count(),
+            'issue_closed'     => Ticket::where('status','DONE')->count(),
         ];
 
         // ✅ ambil mesin untuk ditampilkan jadi kartu di dashboard

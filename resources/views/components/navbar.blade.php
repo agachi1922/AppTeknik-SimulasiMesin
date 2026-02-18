@@ -10,7 +10,6 @@
 
     $isActive = fn($pattern) => request()->routeIs($pattern) ? $active : '';
 
-    // safe route helper (biar gak error kalau route belum ada)
     $href = function (string $name, string $fallback = '#') {
       return Route::has($name) ? route($name) : $fallback;
     };
@@ -41,15 +40,23 @@
           </div>
         </a>
 
-        {{-- Desktop menu --}}
+        {{-- Desktop Menu --}}
         <div class="hidden md:flex items-center gap-2">
 
+          {{-- Home --}}
           <a href="{{ $isAdmin ? $href('admin.dashboard') : $href('dashboard') }}"
              class="{{ $linkBase }} {{ request()->routeIs('dashboard') || request()->routeIs('admin.dashboard') ? $active : '' }}">
             Home
           </a>
 
-          {{-- TEKNISI (dropdown) --}}
+          {{-- ✅ Mesin Pabrik --}}
+          <a href="{{ $isAdmin ? $href('admin.factory.machines.index') : $href('factory.machines.index') }}"
+            class="{{ $linkBase }} {{ $isAdmin ? $isActive('admin.factory.machines.*') : $isActive('factory.machines.*') }}">
+            Mesin Pabrik
+          </a>
+
+
+          {{-- TEKNISI --}}
           <div x-data="{ open:false }" class="relative">
             <button @click="open = !open" @click.outside="open = false"
                     class="{{ $linkBase }} {{ $isActive('teknisi.*') }}"
@@ -70,7 +77,7 @@
             </div>
           </div>
 
-          {{-- MAINTENANCE (dropdown) --}}
+          {{-- MAINTENANCE --}}
           <div x-data="{ open:false }" class="relative">
             <button @click="open = !open" @click.outside="open = false"
                     class="{{ $linkBase }} {{ $isActive('maintenance.*') }}"
@@ -94,7 +101,7 @@
             </div>
           </div>
 
-          {{-- Admin dropdown (khusus admin) --}}
+          {{-- ADMIN --}}
           @if($isAdmin)
             <div x-data="{ open:false }" class="relative">
               <button @click="open = !open" @click.outside="open = false"
@@ -116,7 +123,7 @@
         </div>
       </div>
 
-      {{-- RIGHT: Profile --}}
+      {{-- RIGHT PROFILE --}}
       <div x-data="{ open:false }" class="relative">
         <button @click="open=!open" @click.outside="open=false"
                 class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/10 transition">
@@ -149,7 +156,7 @@
     </div>
   </div>
 
-  {{-- MOBILE MENU --}}
+  {{-- MOBILE --}}
   <div class="md:hidden border-t border-white/10">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-2">
 
@@ -170,21 +177,43 @@
 
           <div x-show="open" x-cloak class="mt-2 rounded-2xl border border-white/10 overflow-hidden">
 
+            {{-- ✅ Mesin Pabrik --}}
+            <a href="{{ $isAdmin ? $href('admin.factory.machines.index') : $href('factory.machines.index') }}"
+              class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">
+              Mesin Pabrik
+            </a>
+
+
+            <div class="h-px bg-white/10"></div>
+
             {{-- Teknisi --}}
-            <a href="{{ $href('teknisi.laporan-harian.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">Teknisi • Laporan Harian</a>
-            <a href="{{ $href('teknisi.troubleshooting.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">Teknisi • Troubleshooting</a>
+            <a href="{{ $href('teknisi.laporan-harian.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">
+              Teknisi • Laporan Harian
+            </a>
+            <a href="{{ $href('teknisi.troubleshooting.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">
+              Teknisi • Troubleshooting
+            </a>
 
             <div class="h-px bg-white/10"></div>
 
             {{-- Maintenance --}}
-            <a href="{{ $href('maintenance.perbaikan-harian.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">Maintenance • Perbaikan Harian</a>
-            <a href="{{ $href('maintenance.suhu.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">Maintenance • Suhu Mesin</a>
-            <a href="{{ $href('maintenance.dashboard.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">Maintenance • Dashboard Preventive</a>
+            <a href="{{ $href('maintenance.perbaikan-harian.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">
+              Maintenance • Perbaikan Harian
+            </a>
+            <a href="{{ $href('maintenance.suhu.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">
+              Maintenance • Suhu Mesin
+            </a>
+            <a href="{{ $href('maintenance.dashboard.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">
+              Maintenance • Dashboard Preventive
+            </a>
 
             @if($isAdmin)
               <div class="h-px bg-white/10"></div>
-              <a href="{{ $href('admin.mesin.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">Admin • Master Mesin</a>
+              <a href="{{ $href('admin.mesin.index') }}" class="block px-4 py-3 text-sm font-semibold hover:bg-white/10">
+                Admin • Master Mesin
+              </a>
             @endif
+
           </div>
         </div>
       </div>

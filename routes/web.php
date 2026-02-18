@@ -13,6 +13,8 @@ use App\Http\Controllers\Teknisi\TroubleshootingController;
 use App\Http\Controllers\Maintenance\PerbaikanHarianController;
 use App\Http\Controllers\Maintenance\SuhuMesinController;
 use App\Http\Controllers\Maintenance\DashboardPreventiveController;
+use App\Http\Controllers\Factory\FactoryMachineController;
+use App\Http\Controllers\Factory\RfidCardController;
 
 /*
 |--------------------------------------------------------------------------
@@ -52,6 +54,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    
 });
 
 // =====================
@@ -84,7 +87,18 @@ Route::middleware(['auth', 'admin'])
 
         Route::post('/machines/{machine}/alarm/off', [MachineAlarmController::class, 'off'])
             ->name('machines.alarm.off');
-    });
+
+        // Factory Machines
+        Route::get('/mesin-pabrik', [FactoryMachineController::class, 'index'])->name('factory.machines.index');
+        Route::get('/mesin-pabrik/feed', [FactoryMachineController::class, 'feed'])->name('factory.machines.feed');
+        Route::get('/mesin-pabrik/{machine}', [FactoryMachineController::class, 'show'])->name('factory.machines.show');
+        Route::post('/mesin-pabrik/{machine}/close', [FactoryMachineController::class, 'close'])->name('factory.machines.close');
+        
+        // RFID Cards
+        Route::resource('rfid-cards', RfidCardController::class)->names('rfid-cards');
+
+});
+
 
     // ======= TEKNISI =======
     Route::prefix('teknisi')->name('teknisi.')->group(function () {
