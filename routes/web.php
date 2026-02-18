@@ -36,6 +36,48 @@ Route::get('/', function () {
 Route::get('/admin/factory/machines/{machine}/detail', [FactoryMachineController::class, 'detail'])
     ->name('admin.factory.machines.detail');
 
+Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () {
+
+  Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])
+    ->name('dashboard');
+
+  Route::prefix('mesin-pabrik')->name('factory.machines.')->group(function () {
+    Route::get('/', [FactoryMachineController::class, 'index'])->name('index');
+    Route::get('/feed', [FactoryMachineController::class, 'feed'])->name('feed');
+
+    // JSON detail untuk modal
+    Route::get('/{machine}/detail', [FactoryMachineController::class, 'detail'])->name('detail');
+
+    // UPDATE dari modal (AJAX)
+    Route::put('/{machine}', [FactoryMachineController::class, 'update'])->name('update');
+
+    // CLOSE
+    Route::post('/{machine}/close', [FactoryMachineController::class, 'close'])->name('close');
+  });
+
+});
+
+Route::prefix('admin')
+  ->name('admin.')
+  ->middleware(['auth'])
+  ->group(function () {
+
+    Route::prefix('mesin-pabrik')
+      ->name('factory.machines.')
+      ->group(function () {
+
+        Route::get('/', [FactoryMachineController::class, 'index'])->name('index');
+        Route::get('/feed', [FactoryMachineController::class, 'feed'])->name('feed');
+        Route::get('/{machine}/detail', [FactoryMachineController::class, 'detail'])->name('detail');
+
+        // ✅ INI YANG KURANG
+        Route::post('/', [FactoryMachineController::class, 'store'])->name('store');
+
+        Route::put('/{machine}', [FactoryMachineController::class, 'update'])->name('update');
+        Route::post('/{machine}/close', [FactoryMachineController::class, 'close'])->name('close');
+      });
+  });
+
 // =====================
 // AUTHENTICATED ROUTES (ADMIN + OPERATOR)
 // =====================

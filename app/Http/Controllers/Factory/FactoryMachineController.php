@@ -7,6 +7,7 @@ use App\Models\FactoryMachine;
 use App\Models\FactoryAlarm;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
+use Illuminate\Validation\Rule;
 
 class FactoryMachineController extends Controller
 {
@@ -196,29 +197,95 @@ class FactoryMachineController extends Controller
             ->get()
             ->map(function ($a) use ($tz) {
                 return [
-                    'opened_at'      => optional($a->opened_at)->timezone($tz)->format('d M Y H:i'),
-                    'status'         => strtoupper(str_replace('_',' ', $a->status)),
+                    'opened_at'      => optional($a->opened_at)->timezone($tz)->format('d M Y H:i') ?? '-',
+                    'status'         => strtoupper(str_replace('_',' ', $a->status ?? '-')),
                     'handled_by_role'=> $a->handled_by_role ? strtoupper($a->handled_by_role) : '-',
-                    'in_progress_at' => optional($a->in_progress_at)->timezone($tz)->format('d M Y H:i'),
-                    'closed_at'      => optional($a->closed_at)->timezone($tz)->format('d M Y H:i'),
+                    'in_progress_at' => optional($a->in_progress_at)->timezone($tz)->format('d M Y H:i') ?? '-',
+                    'closed_at'      => optional($a->closed_at)->timezone($tz)->format('d M Y H:i') ?? '-',
                 ];
             });
 
         return response()->json([
             'ok' => true,
             'machine' => [
-                'id'           => $machine->id,
-                'code'         => $machine->code,
-                'name'         => $machine->name,
-                'location'     => $machine->location ?? '-',
-                'status'       => $machine->status,
-                'status_label' => strtoupper(str_replace('_',' ', $machine->status)),
-                'esp_device_id'=> $machine->esp_device_id,
-                'nfc_uid'      => $machine->nfc_uid,
-                'can_close'    => in_array($machine->status, ['open','in_progress']),
-                'close_url'    => route('admin.factory.machines.close', $machine),
+                'id'            => $machine->id,
+                'code'          => $machine->code,
+                'name'          => $machine->name,
+                'location'      => $machine->location,
+                'esp_device_id' => $machine->esp_device_id,
+                'nfc_uid'       => $machine->nfc_uid,
+                'status'        => $machine->status,
+                'status_label'  => strtoupper(str_replace('_',' ', $machine->status)),
+                'can_close'     => in_array($machine->status, ['open','in_progress']),
+                'close_url'     => route('admin.factory.machines.close', $machine),
+                'update_url'    => route('admin.factory.machines.update', $machine),
             ],
             'alarms' => $alarms,
+        ]);
+    }
+
+    public function update(Request $request, FactoryMachine $machine)
+    {
+        // AJAX update: harus return JSON, jangan redirect
+        $validated = $request->validate([
+            'name'          => ['required','string','max:120'],
+            'location'      => ['nullable','string','max:120'],
+            'esp_device_id' => ['required','string','max:50'],
+            'nfc_uid'       => ['required','string','max:50'],
+            'status'        => ['required', Rule::in(['idle','open','in_progress','closed'])],
+        ]);
+
+        $machine->update($validated);
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Updated',
+            'machine' => [
+                'id'            => $machine->id,
+                'code'          => $machine->code,
+                'name'          => $machine->name,
+                'location'      => $machine->location,
+                'esp_device_id' => $machine->esp_device_id,
+                'nfc_uid'       => $machine->nfc_uid,
+                'status'        => $machine->status,
+                'status_label'  => strtoupper(str_replace('_',' ', $machine->status)),
+            ],
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'code'          => ['required','string','max:50', 'unique:factory_machines,code'],
+            'name'          => ['required','string','max:120'],
+            'location'      => ['nullable','string','max:120'],
+            'esp_device_id' => ['required','string','max:50', 'unique:factory_machines,esp_device_id'],
+            'nfc_uid'       => ['required','string','max:50', 'unique:factory_machines,nfc_uid'],
+            'status'        => ['required', Rule::in(['idle','open','in_progress','closed'])],
+        ]);
+
+        $machine = FactoryMachine::create([
+            'code'          => $validated['code'],
+            'name'          => $validated['name'],
+            'location'      => $validated['location'] ?? null,
+            'esp_device_id' => $validated['esp_device_id'],
+            'nfc_uid'       => $validated['nfc_uid'],
+            'status'        => $validated['status'],
+            'last_alarm_at' => null,
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Mesin berhasil ditambahkan',
+            'machine' => [
+                'id' => $machine->id,
+                'code' => $machine->code,
+                'name' => $machine->name,
+                'location' => $machine->location,
+                'esp_device_id' => $machine->esp_device_id,
+                'nfc_uid' => $machine->nfc_uid,
+                'status' => $machine->status,
+            ],
         ]);
     }
 

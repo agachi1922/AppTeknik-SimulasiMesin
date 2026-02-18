@@ -66,6 +66,13 @@
                   hover:bg-emerald-500">
           Ticket Teknik
         </a>
+
+        <button id="btnOpenCreateMachine" type="button"
+          class="inline-flex items-center rounded-2xl bg-white/10 text-white px-4 py-2 text-sm font-semibold
+                 border border-white/20 hover:bg-white/15">
+          + Tambah Mesin
+        </button>
+
       </div>
     </div>
 
@@ -297,6 +304,91 @@
 
       </div>
     </div>
+{{-- ===================== MODAL CREATE MESIN ===================== --}}
+<div id="machineCreateModal" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+  <div data-mcm-close class="absolute inset-0 bg-slate-900/50"></div>
+
+  <div class="relative min-h-full flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl rounded-3xl bg-white shadow-xl border border-slate-200 overflow-hidden">
+      <div class="p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">Tambah Mesin Baru</h2>
+          <p class="text-sm text-slate-500 mt-1">Isi data mesin untuk Andon System.</p>
+        </div>
+
+        <button type="button" data-mcm-close
+          class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">
+          Tutup
+        </button>
+      </div>
+
+      <div class="p-6">
+        <p id="mcmError" class="hidden mb-4 text-sm font-semibold text-rose-700"></p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <div class="text-sm text-slate-600 font-semibold">Kode</div>
+            <input id="mcmCode" type="text"
+              class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20"
+              placeholder="A-1 / B-2 / ..." />
+          </div>
+
+          <div>
+            <div class="text-sm text-slate-600 font-semibold">Status</div>
+            <select id="mcmStatus"
+              class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500/20">
+              <option value="idle">IDLE</option>
+              <option value="open">OPEN</option>
+              <option value="in_progress">IN PROGRESS</option>
+              <option value="closed">CLOSED</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2">
+            <div class="text-sm text-slate-600 font-semibold">Nama Mesin</div>
+            <input id="mcmName" type="text"
+              class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20"
+              placeholder="SIKA / MEPER / SMC ..." />
+          </div>
+
+          <div class="sm:col-span-2">
+            <div class="text-sm text-slate-600 font-semibold">Lokasi (opsional)</div>
+            <input id="mcmLocation" type="text"
+              class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20"
+              placeholder="CV Asia / Line A / ..." />
+          </div>
+
+          <div>
+            <div class="text-sm text-slate-600 font-semibold">ESP Device ID</div>
+            <input id="mcmEsp" type="text"
+              class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20"
+              placeholder="DEV-001 / esp_a1 ..." />
+          </div>
+
+          <div>
+            <div class="text-sm text-slate-600 font-semibold">NFC UID</div>
+            <input id="mcmUid" type="text"
+              class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-mono font-semibold focus:ring-2 focus:ring-blue-500/20"
+              placeholder="04A1B2C3..." />
+          </div>
+        </div>
+
+        <div class="mt-6 flex items-center justify-end gap-2">
+          <button type="button" data-mcm-close
+            class="rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-extrabold hover:bg-slate-50">
+            Batal
+          </button>
+
+          <button id="mcmBtnSave" type="button"
+            class="rounded-2xl bg-slate-900 text-white px-6 py-2.5 text-sm font-extrabold hover:bg-slate-800">
+            Simpan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 
     {{-- ===================== MODAL DETAIL MESIN (SHOW DI DASHBOARD) ===================== --}}
     <div id="machineDetailModal" class="fixed inset-0 z-50 hidden" aria-hidden="true">
@@ -1066,6 +1158,117 @@
 
 })();
 </script>
+
+<script>
+(function(){
+  const modal = document.getElementById('machineCreateModal');
+  const btnOpen = document.getElementById('btnOpenCreateMachine');
+
+  const inCode = document.getElementById('mcmCode');
+  const inName = document.getElementById('mcmName');
+  const inLoc  = document.getElementById('mcmLocation');
+  const inEsp  = document.getElementById('mcmEsp');
+  const inUid  = document.getElementById('mcmUid');
+  const inStatus = document.getElementById('mcmStatus');
+
+  const btnSave = document.getElementById('mcmBtnSave');
+  const elErr = document.getElementById('mcmError');
+
+  const STORE_URL = "{{ route('admin.factory.machines.store') }}";
+
+  function openModal(){
+    modal?.classList.remove('hidden');
+    modal?.setAttribute('aria-hidden','false');
+    document.body.classList.add('overflow-hidden');
+  }
+
+  function closeModal(){
+    modal?.classList.add('hidden');
+    modal?.setAttribute('aria-hidden','true');
+    document.body.classList.remove('overflow-hidden');
+    if(elErr){ elErr.classList.add('hidden'); elErr.textContent=''; }
+  }
+
+  function resetForm(){
+    if(inCode) inCode.value = '';
+    if(inName) inName.value = '';
+    if(inLoc)  inLoc.value  = '';
+    if(inEsp)  inEsp.value  = '';
+    if(inUid)  inUid.value  = '';
+    if(inStatus) inStatus.value = 'idle';
+  }
+
+  btnOpen?.addEventListener('click', () => {
+    resetForm();
+    openModal();
+    setTimeout(()=>inCode?.focus(), 50);
+  });
+
+  document.querySelectorAll('[data-mcm-close]').forEach(el => {
+    el.addEventListener('click', closeModal);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape' && !modal?.classList.contains('hidden')) closeModal();
+  });
+
+  btnSave?.addEventListener('click', async () => {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    const payload = {
+      code: inCode?.value?.trim() || '',
+      name: inName?.value?.trim() || '',
+      location: inLoc?.value?.trim() || '',
+      esp_device_id: inEsp?.value?.trim() || '',
+      nfc_uid: inUid?.value?.trim() || '',
+      status: inStatus?.value || 'idle',
+    };
+
+    try{
+      if(elErr){ elErr.classList.add('hidden'); elErr.textContent=''; }
+      btnSave.disabled = true;
+      btnSave.textContent = 'Menyimpan...';
+
+      const res = await fetch(STORE_URL, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': token,
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      });
+
+      const json = await res.json().catch(()=>({ ok:false }));
+
+      if(!res.ok || !json.ok){
+        // kalau validasi, Laravel biasanya balikin errors
+        const msg =
+          json.message ||
+          (json.errors ? Object.values(json.errors).flat().join(' • ') : null) ||
+          'Gagal simpan.';
+        throw new Error(msg);
+      }
+
+      closeModal();
+
+      // refresh list/stats dashboard
+      if(typeof window._andonRefresh === 'function') window._andonRefresh();
+
+    }catch(e){
+      if(elErr){
+        elErr.textContent = e.message || 'Gagal simpan.';
+        elErr.classList.remove('hidden');
+      }
+    }finally{
+      btnSave.disabled = false;
+      btnSave.textContent = 'Simpan';
+    }
+  });
+})();
+</script>
+
 
 
   </div>
