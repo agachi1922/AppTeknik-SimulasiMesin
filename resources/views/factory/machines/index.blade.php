@@ -1,167 +1,474 @@
-{{-- resources/views/factory/machines/index.blade.php --}}
+{{-- resources/views/admin/dashboard.blade.php --}}
 <x-app-layout>
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-6">
 
-    {{-- Header --}}
-    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-extrabold text-slate-900">
-          Mesin Pabrik (Andon System)
-        </h1>
-        <p class="text-sm text-slate-500">
-          Monitoring alarm mesin, status open dan in progress (RFID/NFC Confirm).
-        </p>
-        <p class="text-xs text-slate-400 mt-1">
-          Auto-refresh setiap <span class="font-semibold">5 detik</span>.
-        </p>
+    {{-- ===================== HERO (GRADIENT) ===================== --}}
+    <div class="mt-2 rounded-3xl bg-gradient-to-r from-blue-950 to-blue-800 text-white p-6 sm:p-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold">Admin Dashboard</h1>
+          <p class="text-blue-100 mt-1">APP Teknik — Admin Panel</p>
 
-        <div class="text-xs text-slate-400 mt-2 flex items-center gap-2 flex-wrap">
-          <div>
-            Last update:
-            <span id="lastUpdateTime" class="font-semibold text-slate-600">-</span>
+          {{-- Andon meta --}}
+          <div class="mt-3 text-xs text-blue-100/80 flex items-center gap-2 flex-wrap">
+            <div>
+              Last update:
+              <span id="lastUpdateTime" class="font-semibold text-white">-</span>
+            </div>
+
+            <button id="btnEnableSound"
+                    type="button"
+                    class="text-xs px-3 py-1 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 font-semibold">
+              Enable Sound
+            </button>
+
+            <span id="soundStatus" class="text-xs text-blue-100/70">Sound: OFF</span>
           </div>
-
-          <button id="btnEnableSound"
-                  class="text-xs px-3 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 font-semibold">
-            Enable Sound
-          </button>
-
-          <span id="soundStatus" class="text-xs text-slate-400">Sound: OFF</span>
         </div>
+
+        {{-- Search ke Database --}}
+        <form method="GET" action="{{ route('admin.data.index') }}" class="w-full lg:w-[460px]">
+          <div class="relative">
+            <input
+              type="text"
+              name="q"
+              value="{{ request('q') }}"
+              placeholder="Search (mesin / produk / bahan / keterangan)…"
+              class="w-full rounded-2xl border border-white/20 bg-white/10 text-white placeholder:text-blue-100
+                     focus:outline-none focus:ring-2 focus:ring-white/40 px-4 py-3 pr-24"
+            />
+            <button
+              class="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-white text-blue-900
+                     px-4 py-2 text-sm font-semibold hover:bg-blue-50"
+            >
+              Search
+            </button>
+          </div>
+        </form>
       </div>
 
-      <form method="GET" class="flex gap-2">
-        <input type="text"
-               name="q"
-               value="{{ $q }}"
-               placeholder="Cari mesin (kode/nama/lokasi)..."
-               class="w-64 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500/30"/>
-        <button class="rounded-xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold hover:bg-slate-800">
-          Cari
-        </button>
-      </form>
+      {{-- Quick Actions (Admin) --}}
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a href="{{ route('admin.data.index') }}"
+           class="inline-flex items-center rounded-2xl bg-white/10 text-white px-4 py-2 text-sm font-semibold
+                  border border-white/20 hover:bg-white/15">
+          Lihat Database
+        </a>
+
+        <a href="{{ route('admin.mesin.index') }}"
+           class="inline-flex items-center rounded-2xl bg-white/10 text-white px-4 py-2 text-sm font-semibold
+                  border border-white/20 hover:bg-white/15">
+          Master Mesin
+        </a>
+
+        <a href="{{ route('admin.tickets.index') }}"
+           class="inline-flex items-center rounded-2xl bg-emerald-500/90 text-white px-4 py-2 text-sm font-semibold
+                  hover:bg-emerald-500">
+          Ticket Teknik
+        </a>
+      </div>
     </div>
 
-    <style>
-      @keyframes andonBlink {
-        0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.01); }
-      }
-      .andon-blink {
-        animation: andonBlink .6s ease-in-out infinite;
-        box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.12);
-      }
-    </style>
-
-    {{-- ✅ STATS --}}
+    {{-- ===================== STATS ===================== --}}
     @php
-      $openCount  = $stats['open'] ?? 0;
-      $progCount  = $stats['in_progress'] ?? 0;
-      $closeToday = $stats['closed_today'] ?? 0;
+      $totalMesin   = $stats['total_mesin'] ?? 0;
+      $mesinAktif   = $stats['mesin_aktif'] ?? 0;
+      $issueOpen    = $stats['issue_open'] ?? 0;
+      $issueProg    = $stats['issue_in_progress'] ?? 0;
+      $issueClosed  = $stats['issue_closed'] ?? 0;
     @endphp
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm">
-        <div class="text-xs font-bold text-red-700 tracking-widest">OPEN</div>
-        <div id="statOpen" class="mt-2 text-3xl font-extrabold text-red-900">{{ $openCount }}</div>
-        <div class="mt-1 text-sm text-red-700/80">Kendala aktif</div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Mesin</p>
+        <p id="statTotalMesin" class="mt-2 text-3xl font-extrabold text-slate-900">{{ $totalMesin }}</p>
+        <p class="mt-2 text-sm text-slate-500">Master mesin terdaftar</p>
       </div>
 
-      <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
-        <div class="text-xs font-bold text-amber-800 tracking-widest">IN PROGRESS</div>
-        <div id="statProgress" class="mt-2 text-3xl font-extrabold text-amber-900">{{ $progCount }}</div>
-        <div class="mt-1 text-sm text-amber-700/80">Sedang dikerjakan</div>
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Mesin Aktif</p>
+        <p id="statMesinAktif" class="mt-2 text-3xl font-extrabold text-slate-900">{{ $mesinAktif }}</p>
+        <p class="mt-2 text-sm text-slate-500">Status aktif</p>
       </div>
 
-      <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
-        <div class="text-xs font-bold text-emerald-700 tracking-widest">CLOSED TODAY</div>
-        <div id="statClosedToday" class="mt-2 text-3xl font-extrabold text-emerald-900">{{ $closeToday }}</div>
-        <div class="mt-1 text-sm text-emerald-700/80">Selesai hari ini</div>
+      <div class="bg-red-50 rounded-3xl border border-red-200 p-5 shadow-sm">
+        <p class="text-xs font-semibold text-red-700 uppercase tracking-wide">Issue Open</p>
+        <p id="statOpen" class="mt-2 text-3xl font-extrabold text-red-900">{{ $issueOpen }}</p>
+        <p class="mt-2 text-sm text-red-700/80">Kendala aktif</p>
+      </div>
+
+      <div class="bg-amber-50 rounded-3xl border border-amber-200 p-5 shadow-sm">
+        <p class="text-xs font-semibold text-amber-800 uppercase tracking-wide">Issue In Progress</p>
+        <p id="statProgress" class="mt-2 text-3xl font-extrabold text-amber-900">{{ $issueProg }}</p>
+        <p class="mt-2 text-sm text-amber-700/80">Sedang dikerjakan</p>
+      </div>
+
+      <div class="bg-emerald-50 rounded-3xl border border-emerald-200 p-5 shadow-sm">
+        <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Issue Closed</p>
+        <p id="statClosed" class="mt-2 text-3xl font-extrabold text-emerald-900">{{ $issueClosed }}</p>
+        <p class="mt-2 text-sm text-emerald-700/80">Sudah selesai</p>
       </div>
     </div>
 
-    {{-- Toast container --}}
-    <div id="toastWrap" class="fixed top-20 right-4 z-50 space-y-2"></div>
-
-    {{-- Cards --}}
-    <div id="machinesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      @forelse($machines as $m)
-        @php
-          $statusClass = match($m->status){
-            'open' => 'bg-red-50 border-red-200',
-            'in_progress' => 'bg-amber-50 border-amber-200',
-            'closed' => 'bg-emerald-50 border-emerald-200',
-            default => 'bg-white border-slate-200'
-          };
-
-          $badgeClass = match($m->status){
-            'open' => 'bg-red-100 text-red-700',
-            'in_progress' => 'bg-amber-100 text-amber-800',
-            'closed' => 'bg-emerald-100 text-emerald-700',
-            default => 'bg-slate-100 text-slate-700'
-          };
-
-          $lastAlarm = $m->last_alarm_at ? $m->last_alarm_at->format('d M Y H:i') : '-';
-        @endphp
-
-        <a href="{{ route('admin.factory.machines.show', $m) }}"
-           id="machine-{{ $m->id }}"
-           data-machine-id="{{ $m->id }}"
-           class="machine-card rounded-2xl border {{ $statusClass }} p-5 shadow-sm hover:shadow-md transition">
-
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <div class="text-xs text-slate-500 uppercase tracking-wide machine-code">
-                {{ $m->code }}
-              </div>
-              <div class="text-lg font-bold text-slate-900 mt-1 machine-name">
-                {{ $m->name }}
-              </div>
-              <div class="text-xs text-slate-500 mt-1 machine-location">
-                {{ $m->location ?? '-' }}
-              </div>
-            </div>
-
-            <span class="machine-badge px-3 py-1 rounded-full text-xs font-semibold {{ $badgeClass }}">
-              {{ strtoupper(str_replace('_',' ', $m->status)) }}
-            </span>
+    {{-- ===================== LIST MESIN (ANDON) ===================== --}}
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-6 sm:p-7">
+        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Daftar Mesin (Andon)</h2>
+            <p class="text-sm text-slate-500 mt-1">
+              Online/offline, alarm state, running time, dan ticket aktif. Klik kartu untuk detail.
+            </p>
+            <p class="text-xs text-slate-400 mt-1">Auto-refresh setiap 5 detik (tanpa reload).</p>
           </div>
 
-          <div class="mt-4 text-xs text-slate-500 space-y-1">
-            <div>Device ID: <span class="font-semibold text-slate-700 machine-device">{{ $m->esp_device_id }}</span></div>
-            <div>NFC UID: <span class="font-mono text-slate-700 machine-uid">{{ $m->nfc_uid }}</span></div>
-            <div>
-              Last Alarm:
-              <span class="text-slate-700 machine-last-alarm">{{ $lastAlarm }}</span>
+          <form method="GET" class="w-full lg:w-[440px]">
+            <div class="flex gap-2">
+              <input type="text"
+                     name="q"
+                     value="{{ $q ?? request('q') }}"
+                     placeholder="Cari mesin (kode/nama/lokasi)..."
+                     class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500/30"/>
+              <button class="rounded-2xl bg-blue-900 text-white px-5 py-3 text-sm font-extrabold hover:bg-blue-800">
+                Cari
+              </button>
             </div>
-          </div>
-
-        </a>
-      @empty
-        <div class="col-span-full text-center py-12 text-slate-500">
-          Belum ada mesin terdaftar.
+          </form>
         </div>
-      @endforelse
+
+        {{-- Toast --}}
+        <div id="toastWrap" class="fixed top-20 right-4 z-50 space-y-2"></div>
+
+        <style>
+          @keyframes andonBlink { 0%,100%{transform:scale(1)} 50%{transform:scale(1.01)} }
+          .andon-blink { animation: andonBlink .6s ease-in-out infinite; box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.12); }
+        </style>
+
+        <div id="machinesGrid" class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          @forelse($machines as $m)
+            @php
+              $status   = $m->status ?? 'idle'; // idle | open | in_progress | closed
+              $isOnline = (bool)($m->is_online ?? false);
+              $alarmOn  = (bool)($m->alarm_on ?? false);
+              $runText  = $m->run_time ?? null;
+              $ticket   = $m->active_ticket ?? null;
+
+              $tint = ($alarmOn || $status === 'open') ? 'bg-red-50 border-red-200' : 'bg-white border-slate-200';
+
+              $badgeOnline = $isOnline ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
+              $badgeAlarm  = $alarmOn  ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-700';
+
+              $badgeStatus = match($status){
+                'open'        => 'bg-red-100 text-red-700',
+                'in_progress' => 'bg-amber-100 text-amber-800',
+                'closed'      => 'bg-emerald-100 text-emerald-700',
+                default       => 'bg-slate-100 text-slate-700'
+              };
+
+              $statusLabel = strtoupper(str_replace('_',' ', $status));
+            @endphp
+
+            <div id="machine-{{ $m->id }}"
+                 data-machine-id="{{ $m->id }}"
+                 data-detail-url="{{ route('admin.factory.machines.detail', $m) }}"
+                 class="machine-card rounded-3xl border {{ $tint }} p-5 shadow-sm hover:shadow-md transition cursor-pointer">
+
+              {{-- top row --}}
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-xs text-slate-500 font-extrabold tracking-widest machine-code">
+                    {{ $m->code }}
+                  </div>
+                  <div class="text-lg font-extrabold text-slate-900 mt-1 truncate machine-name">
+                    {{ $m->name }}
+                  </div>
+                  <div class="text-xs text-slate-500 mt-1 truncate machine-location">
+                    {{ $m->location ?? 'CV Asia' }}
+                  </div>
+                </div>
+
+                <div class="flex flex-col items-end gap-2 shrink-0">
+
+                  <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold {{ $badgeOnline }} machine-online">
+                    {{ $isOnline ? 'ONLINE' : 'OFFLINE' }}
+                  </span>
+
+                  <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold {{ $badgeAlarm }} machine-alarm">
+                    ALARM: {{ $alarmOn ? 'ON' : 'OFF' }}
+                  </span>
+
+                  <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold {{ $badgeStatus }} machine-badge">
+                    {{ $statusLabel }}
+                  </span>
+
+                  {{-- keep element always exists for JS --}}
+                  <span class="machine-run inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-700 {{ $runText ? '' : 'hidden' }}">
+                    RUN: {{ $runText }}
+                  </span>
+                </div>
+              </div>
+
+              {{-- meta --}}
+              <div class="mt-4 text-xs text-slate-500 space-y-1">
+                <div>Device ID: <span class="font-semibold text-slate-700 machine-device">{{ $m->esp_device_id ?? '-' }}</span></div>
+                <div>NFC UID: <span class="font-mono text-slate-700 machine-uid">{{ $m->nfc_uid ?? '-' }}</span></div>
+                <div>Last Alarm: <span class="text-slate-700 machine-last-alarm">{{ $m->last_alarm ?? '-' }}</span></div>
+              </div>
+
+              {{-- Ticket Aktif --}}
+              <div class="mt-4 rounded-2xl border border-slate-200 bg-white/70 p-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-slate-900">Ticket Aktif</div>
+
+                    @if($ticket)
+                      <div class="mt-1 text-xs text-slate-600 truncate">
+                        <span class="font-bold text-slate-900">{{ $ticket->code ?? ($ticket['code'] ?? '-') }}</span>
+                        <span class="text-slate-400">•</span>
+                        <span>{{ $ticket->created_at ?? ($ticket['created_at'] ?? '-') }}</span>
+                      </div>
+                    @else
+                      <div class="mt-1 text-xs text-slate-500">Tidak ada ticket aktif.</div>
+                    @endif
+                  </div>
+
+                  <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold shrink-0
+                    {{ $ticket ? ($status === 'open' ? 'bg-rose-100 text-rose-700' : ($status === 'in_progress' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'))
+                             : 'bg-emerald-100 text-emerald-700' }}">
+                    {{ $ticket ? $statusLabel : 'Off' }}
+                  </span>
+                </div>
+              </div>
+
+            </div>
+          @empty
+            <div class="col-span-full text-center py-16 text-slate-500">
+              Belum ada mesin terdaftar.
+            </div>
+          @endforelse
+        </div>
+
+        {{-- Pagination (custom, rapih) --}}
+        @if ($machines->hasPages())
+          <div class="mt-8 flex items-center justify-center">
+            <nav class="inline-flex items-center gap-2" aria-label="Pagination">
+              {{-- Prev --}}
+              @if ($machines->onFirstPage())
+                <span class="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed">
+                  ‹
+                </span>
+              @else
+                <a href="{{ $machines->previousPageUrl() }}"
+                   class="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+                  ‹
+                </a>
+              @endif
+
+              {{-- Pages --}}
+              <div class="inline-flex items-center rounded-xl border border-slate-200 bg-white overflow-hidden">
+                @foreach ($machines->getUrlRange(1, $machines->lastPage()) as $page => $url)
+                  @if ($page == $machines->currentPage())
+                    <span class="h-10 min-w-[40px] px-3 inline-flex items-center justify-center text-sm font-extrabold bg-slate-900 text-white">
+                      {{ $page }}
+                    </span>
+                  @else
+                    <a href="{{ $url }}"
+                       class="h-10 min-w-[40px] px-3 inline-flex items-center justify-center text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                      {{ $page }}
+                    </a>
+                  @endif
+                @endforeach
+              </div>
+
+              {{-- Next --}}
+              @if ($machines->hasMorePages())
+                <a href="{{ $machines->nextPageUrl() }}"
+                   class="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+                  ›
+                </a>
+              @else
+                <span class="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed">
+                  ›
+                </span>
+              @endif
+            </nav>
+          </div>
+        @endif
+
+      </div>
     </div>
 
-    {{-- Script --}}
+    {{-- ===================== MODAL DETAIL MESIN (SHOW DI DASHBOARD) ===================== --}}
+    <div id="machineDetailModal" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+      <div data-mdm-close class="absolute inset-0 bg-slate-900/50"></div>
+
+      <div class="relative min-h-full flex items-center justify-center p-4">
+        <div class="w-full max-w-4xl rounded-3xl bg-white shadow-xl border border-slate-200 overflow-hidden">
+          {{-- Header modal --}}
+            <div class="p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+              <div>
+                <div id="mdmCode" class="text-xs text-slate-500 uppercase tracking-wide">-</div>
+                <h2 id="mdmName" class="text-2xl font-extrabold text-slate-900 mt-1">-</h2>
+                <p id="mdmLocation" class="text-sm text-slate-500">-</p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                {{-- EDIT controls --}}
+                <button id="mdmBtnEdit" type="button"
+                        class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold hover:bg-slate-50">
+                  ✏️ Edit
+                </button>
+
+                <button id="mdmBtnCancel" type="button"
+                        class="hidden rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold hover:bg-slate-50">
+                  Batal
+                </button>
+
+                <button id="mdmBtnSave" type="button"
+                        class="hidden rounded-xl bg-slate-900 text-white px-4 py-2 text-sm font-extrabold hover:bg-slate-800">
+                  Simpan
+                </button>
+
+                {{-- CLOSE alarm --}}
+                <form id="mdmCloseForm" method="POST" action="" class="hidden">
+                  @csrf
+                  <button type="submit"
+                    class="rounded-xl bg-emerald-600 text-white px-4 py-2 text-sm font-bold hover:bg-emerald-700">
+                    CLOSE
+                  </button>
+                </form>
+
+                <button type="button" data-mdm-close
+                        class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">
+                  Tutup
+                </button>
+              </div>
+            </div>
+
+          {{-- Body modal --}}
+          <div class="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+
+            {{-- Status Card --}}
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <div class="text-sm text-slate-500">Status Saat Ini</div>
+
+                  {{-- VIEW --}}
+                  <div id="mdmViewStatus" class="mt-2">
+                    <span id="mdmStatusBadge"
+                          class="px-4 py-2 rounded-full text-sm font-bold bg-slate-100 text-slate-700">
+                      -
+                    </span>
+                  </div>
+
+                  {{-- EDIT --}}
+                  <div id="mdmEditStatus" class="mt-2 hidden">
+                    <select id="mdmStatusSelect"
+                            class="rounded-2xl border border-slate-200 px-4 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500/20">
+                      <option value="idle">IDLE</option>
+                      <option value="open">OPEN</option>
+                      <option value="in_progress">IN PROGRESS</option>
+                      <option value="closed">CLOSED</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="text-right text-sm text-slate-500">
+                  <div>Device ID</div>
+
+                  {{-- VIEW --}}
+                  <div id="mdmDeviceId" class="font-semibold text-slate-700">-</div>
+
+                  {{-- EDIT --}}
+                  <input id="mdmDeviceIdInput" type="text"
+                         class="hidden mt-1 w-64 max-w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500/20"
+                         placeholder="DEV-..." />
+                </div>
+              </div>
+
+              <div class="mt-6 text-sm text-slate-500">
+                NFC UID:
+
+                {{-- VIEW --}}
+                <div id="mdmUid" class="font-mono text-slate-700 mt-1">-</div>
+
+                {{-- EDIT --}}
+                <input id="mdmUidInput" type="text"
+                       class="hidden mt-2 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-mono text-slate-700 focus:ring-2 focus:ring-blue-500/20"
+                       placeholder="UID-..." />
+              </div>
+
+              {{-- EDIT: Nama & Lokasi --}}
+              <div id="mdmEditExtra" class="hidden mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <div class="text-sm text-slate-500">Nama Mesin</div>
+                  <input id="mdmNameInput" type="text"
+                         class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500/20"
+                         placeholder="Nama mesin..." />
+                </div>
+                <div>
+                  <div class="text-sm text-slate-500">Lokasi</div>
+                  <input id="mdmLocationInput" type="text"
+                         class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500/20"
+                         placeholder="Lokasi..." />
+                </div>
+              </div>
+
+              <p id="mdmEditError" class="hidden mt-4 text-sm font-semibold text-rose-700"></p>
+            </div>
+
+            {{-- Alarm History --}}
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 class="text-lg font-bold text-slate-900 mb-4">Riwayat Alarm</h3>
+
+              <div class="overflow-x-auto">
+                <table class="min-w-full text-sm">
+                  <thead class="text-slate-500 border-b">
+                    <tr>
+                      <th class="text-left py-2">Opened</th>
+                      <th class="text-left py-2">Status</th>
+                      <th class="text-left py-2">Handled By</th>
+                      <th class="text-left py-2">In Progress</th>
+                      <th class="text-left py-2">Closed</th>
+                    </tr>
+                  </thead>
+
+                  <tbody id="mdmAlarmTbody" class="divide-y">
+                    <tr>
+                      <td colspan="5" class="py-4 text-center text-slate-500">
+                        Loading...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {{-- ===================== SCRIPTS ===================== --}}
     <script>
       (function () {
         const FEED_URL = "{{ route('admin.factory.machines.feed') }}";
         const INTERVAL_MS = 5000;
 
-        // ====== state: simpan status sebelumnya ======
-        const prevStatus = new Map(); // machineId -> status
+        // status sebelumnya
+        const prevStatus = new Map(); // id -> status
 
-        // ====== Sound (MP3) ======
+        // ===== sound =====
         let soundEnabled = false;
         let alarmAudio = null;
 
         function initAudio(){
           if(alarmAudio) return;
           alarmAudio = new Audio('/sounds/alarm.mp3');
-          alarmAudio.loop = false;   // bunyi sekali per trigger
-          alarmAudio.volume = 1.0;   // keras
+          alarmAudio.loop = false;
+          alarmAudio.volume = 1.0;
         }
 
         function setSoundEnabled(v){
@@ -177,16 +484,13 @@
             alarmAudio.pause();
             alarmAudio.currentTime = 0;
             await alarmAudio.play();
-          }catch(e){
-            // kalau diblok, user belum enable/gesture
-          }
+          }catch(e){}
         }
 
         document.getElementById('btnEnableSound')?.addEventListener('click', async () => {
           setSoundEnabled(true);
           showToast('Sound enabled ✅', 'info');
 
-          // warm-up permission
           try{
             initAudio();
             alarmAudio.volume = 0.05;
@@ -197,47 +501,6 @@
           }catch(e){}
         });
 
-        // ====== helpers mapping class ======
-        const statusToCardClass = (status) => {
-          switch (status) {
-            case 'open': return ['bg-red-50', 'border-red-200'];
-            case 'in_progress': return ['bg-amber-50', 'border-amber-200'];
-            case 'closed': return ['bg-emerald-50', 'border-emerald-200'];
-            default: return ['bg-white', 'border-slate-200'];
-          }
-        };
-
-        const statusToBadgeClass = (status) => {
-          switch (status) {
-            case 'open': return ['bg-red-100', 'text-red-700'];
-            case 'in_progress': return ['bg-amber-100', 'text-amber-800'];
-            case 'closed': return ['bg-emerald-100', 'text-emerald-700'];
-            default: return ['bg-slate-100', 'text-slate-700'];
-          }
-        };
-
-        const setClasses = (el, addList, removeList) => {
-          removeList.forEach(c => el.classList.remove(c));
-          addList.forEach(c => el.classList.add(c));
-        };
-
-        const ALL_CARD_BG = ['bg-red-50','bg-amber-50','bg-emerald-50','bg-white'];
-        const ALL_CARD_BORDER = ['border-red-200','border-amber-200','border-emerald-200','border-slate-200'];
-        const ALL_BADGE_BG = ['bg-red-100','bg-amber-100','bg-emerald-100','bg-slate-100'];
-        const ALL_BADGE_TEXT = ['text-red-700','text-amber-800','text-emerald-700','text-slate-700'];
-
-        // ====== stats ======
-        function updateStats(stats){
-          if(!stats) return;
-          const elOpen  = document.getElementById('statOpen');
-          const elProg  = document.getElementById('statProgress');
-          const elClose = document.getElementById('statClosedToday');
-          if(elOpen)  elOpen.textContent  = stats.open ?? 0;
-          if(elProg)  elProg.textContent  = stats.in_progress ?? 0;
-          if(elClose) elClose.textContent = stats.closed_today ?? 0;
-        }
-
-        // ====== last update timestamp ======
         function updateLastUpdateTime(){
           const el = document.getElementById('lastUpdateTime');
           if(!el) return;
@@ -250,7 +513,6 @@
           el.textContent = formatter.format(now);
         }
 
-        // ====== toast ======
         function showToast(message, type='danger'){
           const wrap = document.getElementById('toastWrap');
           if(!wrap) return;
@@ -287,7 +549,6 @@
           }, 3500);
         }
 
-        // ====== blink card ======
         function blinkCard(machineId){
           const card = document.getElementById('machine-' + machineId);
           if(!card) return;
@@ -295,7 +556,31 @@
           setTimeout(() => card.classList.remove('andon-blink'), 3000);
         }
 
-        // ====== main refresh ======
+        function updateStats(stats){
+          if(!stats) return;
+          const elTotal = document.getElementById('statTotalMesin');
+          const elAktif = document.getElementById('statMesinAktif');
+          const elOpen  = document.getElementById('statOpen');
+          const elProg  = document.getElementById('statProgress');
+          const elClose = document.getElementById('statClosed');
+
+          if(elTotal) elTotal.textContent = stats.total_mesin ?? 0;
+          if(elAktif) elAktif.textContent = stats.mesin_aktif ?? 0;
+          if(elOpen)  elOpen.textContent  = stats.issue_open ?? 0;
+          if(elProg)  elProg.textContent  = stats.issue_in_progress ?? 0;
+          if(elClose) elClose.textContent = stats.issue_closed ?? 0;
+        }
+
+        const setClasses = (el, addList, removeList) => {
+          removeList.forEach(c => el.classList.remove(c));
+          addList.forEach(c => el.classList.add(c));
+        };
+
+        const ALL_CARD = ['bg-red-50','border-red-200','bg-white','border-slate-200'];
+        const ALL_ONLINE = ['bg-emerald-100','text-emerald-700','bg-rose-100','text-rose-700'];
+        const ALL_ALARM = ['bg-red-600','text-white','bg-slate-100','text-slate-700'];
+        const ALL_STATUS = ['bg-red-100','text-red-700','bg-amber-100','text-amber-800','bg-emerald-100','text-emerald-700','bg-slate-100','text-slate-700'];
+
         async function refresh() {
           try {
             const url = FEED_URL + window.location.search;
@@ -317,41 +602,70 @@
               const card = document.getElementById('machine-' + m.id);
               if (!card) return;
 
-              // ---- DETECT OPEN BARU / PERUBAHAN STATUS KE OPEN ----
               const old = prevStatus.get(m.id);
               const now = m.status;
 
-              // trigger alert jika:
-              // 1) sebelumnya tidak open, sekarang open
               if (old && old !== 'open' && now === 'open') {
                 showToast(`Alarm Baru: <span class="font-bold">${m.code}</span> — ${m.name}`, 'danger');
                 playAlarmOnce();
                 blinkCard(m.id);
               }
-
-              // simpan status terakhir
               prevStatus.set(m.id, now);
 
-              // update href detail
-              if (m.show_url) card.setAttribute('href', m.show_url);
+              // tint card
+              const tint = (m.alarm_on || now === 'open')
+                ? ['bg-red-50','border-red-200']
+                : ['bg-white','border-slate-200'];
+              setClasses(card, tint, ALL_CARD);
 
-              // badge
-              const badge = card.querySelector('.machine-badge');
-              if (badge) {
-                badge.textContent = String(now || '').replaceAll('_', ' ').toUpperCase();
-                const [bg, text] = statusToBadgeClass(now);
-                setClasses(badge, [bg, text], [...ALL_BADGE_BG, ...ALL_BADGE_TEXT]);
+              // online
+              const online = card.querySelector('.machine-online');
+              if (online) {
+                online.textContent = m.is_online ? 'ONLINE' : 'OFFLINE';
+                const cls = m.is_online
+                  ? ['bg-emerald-100','text-emerald-700']
+                  : ['bg-rose-100','text-rose-700'];
+                setClasses(online, cls, ALL_ONLINE);
               }
 
-              // card bg/border
-              const [bgCard, borderCard] = statusToCardClass(now);
-              setClasses(card, [bgCard, borderCard], [...ALL_CARD_BG, ...ALL_CARD_BORDER]);
+              // alarm
+              const alarm = card.querySelector('.machine-alarm');
+              if (alarm) {
+                alarm.textContent = 'ALARM: ' + (m.alarm_on ? 'ON' : 'OFF');
+                const cls = m.alarm_on
+                  ? ['bg-red-600','text-white']
+                  : ['bg-slate-100','text-slate-700'];
+                setClasses(alarm, cls, ALL_ALARM);
+              }
 
-              // last alarm
+              // status
+              const badge = card.querySelector('.machine-badge');
+              if (badge) {
+                const label = String(now || '').replaceAll('_',' ').toUpperCase();
+                badge.textContent = label;
+
+                let cls = ['bg-slate-100','text-slate-700'];
+                if (now === 'open') cls = ['bg-red-100','text-red-700'];
+                if (now === 'in_progress') cls = ['bg-amber-100','text-amber-800'];
+                if (now === 'closed') cls = ['bg-emerald-100','text-emerald-700'];
+                setClasses(badge, cls, ALL_STATUS);
+              }
+
+              // run
+              const run = card.querySelector('.machine-run');
+              if (run) {
+                if (m.run_time) {
+                  run.classList.remove('hidden');
+                  run.textContent = 'RUN: ' + m.run_time;
+                } else {
+                  run.classList.add('hidden');
+                }
+              }
+
+              // texts
               const last = card.querySelector('.machine-last-alarm');
               if (last) last.textContent = m.last_alarm ?? '-';
 
-              // optional fields
               const loc = card.querySelector('.machine-location');
               if (loc) loc.textContent = m.location ?? '-';
 
@@ -365,7 +679,7 @@
           } catch (e) {}
         }
 
-        // init baseline: ambil status awal dari badge HTML supaya tidak toast saat load
+        // baseline
         document.querySelectorAll('[data-machine-id]').forEach(el => {
           const id = parseInt(el.getAttribute('data-machine-id'), 10);
           const badge = el.querySelector('.machine-badge');
@@ -379,6 +693,380 @@
         setInterval(refresh, INTERVAL_MS);
       })();
     </script>
+
+    {{-- Modal detail script --}}
+    <script>
+      (function(){
+        const modal = document.getElementById('machineDetailModal');
+
+        const elCode = document.getElementById('mdmCode');
+        const elName = document.getElementById('mdmName');
+        const elLoc  = document.getElementById('mdmLocation');
+
+        const elBadge = document.getElementById('mdmStatusBadge');
+        const elDev   = document.getElementById('mdmDeviceId');
+        const elUid   = document.getElementById('mdmUid');
+
+        const tbody   = document.getElementById('mdmAlarmTbody');
+        const closeForm = document.getElementById('mdmCloseForm');
+
+        const badgeClass = (status) => {
+          switch(status){
+            case 'open': return 'bg-red-100 text-red-700';
+            case 'in_progress': return 'bg-amber-100 text-amber-800';
+            case 'closed': return 'bg-emerald-100 text-emerald-700';
+            default: return 'bg-slate-100 text-slate-700';
+          }
+        };
+
+        function openModal(){
+          modal?.classList.remove('hidden');
+          modal?.setAttribute('aria-hidden','false');
+          document.body.classList.add('overflow-hidden');
+        }
+
+        function closeModal(){
+          modal?.classList.add('hidden');
+          modal?.setAttribute('aria-hidden','true');
+          document.body.classList.remove('overflow-hidden');
+        }
+
+        document.querySelectorAll('[data-mdm-close]').forEach(el => {
+          el.addEventListener('click', closeModal);
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if(e.key === 'Escape') closeModal();
+        });
+
+        async function loadDetail(url){
+          if(!tbody) return;
+
+          tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">Loading...</td></tr>`;
+
+          try{
+            const res = await fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+            if(!res.ok) throw new Error('bad response');
+            const json = await res.json();
+            if(!json.ok) throw new Error('not ok');
+
+            const m = json.machine || {};
+            const alarms = Array.isArray(json.alarms) ? json.alarms : [];
+
+            if(elCode) elCode.textContent = m.code ?? '-';
+            if(elName) elName.textContent = m.name ?? '-';
+            if(elLoc)  elLoc.textContent  = m.location ?? '-';
+
+            if(elDev) elDev.textContent = m.esp_device_id ?? '-';
+            if(elUid) elUid.textContent = m.nfc_uid ?? '-';
+
+            if(elBadge){
+              elBadge.textContent = m.status_label ?? '-';
+              elBadge.className = `px-4 py-2 rounded-full text-sm font-bold ${badgeClass(m.status)}`;
+            }
+
+            if(closeForm){
+              if(m.can_close){
+                closeForm.classList.remove('hidden');
+                closeForm.setAttribute('action', m.close_url || '');
+              }else{
+                closeForm.classList.add('hidden');
+                closeForm.setAttribute('action', '');
+              }
+            }
+
+            if(alarms.length === 0){
+              tbody.innerHTML = `
+                <tr><td colspan="5" class="py-4 text-center text-slate-500">Belum ada riwayat alarm.</td></tr>
+              `;
+            }else{
+              tbody.innerHTML = alarms.map(a => `
+                <tr>
+                  <td class="py-2">${a.opened_at ?? '-'}</td>
+                  <td class="py-2 font-semibold">${a.status ?? '-'}</td>
+                  <td class="py-2">${a.handled_by_role ?? '-'}</td>
+                  <td class="py-2">${a.in_progress_at ?? '-'}</td>
+                  <td class="py-2">${a.closed_at ?? '-'}</td>
+                </tr>
+              `).join('');
+            }
+
+            openModal();
+          }catch(e){
+            tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-rose-700">Gagal load detail.</td></tr>`;
+            openModal();
+          }
+        }
+
+        // klik card => buka modal
+        document.addEventListener('click', (e) => {
+          const card = e.target.closest('.machine-card');
+          if(!card) return;
+
+          // kalau klik tombol/action di dalam card, jangan buka modal
+          if(e.target.closest('button, a, form, input, select, textarea')) return;
+
+          const url = card.getAttribute('data-detail-url');
+          if(!url) return;
+
+          e.preventDefault();
+          loadDetail(url);
+        });
+      })();
+    </script>
+
+<script>
+(function(){
+  const modal = document.getElementById('machineDetailModal');
+
+  const elCode = document.getElementById('mdmCode');
+  const elName = document.getElementById('mdmName');
+  const elLoc  = document.getElementById('mdmLocation');
+
+  const elBadge = document.getElementById('mdmStatusBadge');
+  const elDev   = document.getElementById('mdmDeviceId');
+  const elUid   = document.getElementById('mdmUid');
+
+  const tbody   = document.getElementById('mdmAlarmTbody');
+  const closeForm = document.getElementById('mdmCloseForm');
+
+  // edit controls
+  const btnEdit   = document.getElementById('mdmBtnEdit');
+  const btnCancel = document.getElementById('mdmBtnCancel');
+  const btnSave   = document.getElementById('mdmBtnSave');
+
+  const viewStatus = document.getElementById('mdmViewStatus');
+  const editStatus = document.getElementById('mdmEditStatus');
+  const editExtra  = document.getElementById('mdmEditExtra');
+  const errEdit    = document.getElementById('mdmEditError');
+
+  const inStatus   = document.getElementById('mdmStatusSelect');
+  const inDev      = document.getElementById('mdmDeviceIdInput');
+  const inUid      = document.getElementById('mdmUidInput');
+  const inName     = document.getElementById('mdmNameInput');
+  const inLoc      = document.getElementById('mdmLocationInput');
+
+  let current = { detailUrl: null, updateUrl: null, machineId: null };
+  let isEdit = false;
+
+  const badgeClass = (status) => {
+    switch(status){
+      case 'open': return 'bg-red-100 text-red-700';
+      case 'in_progress': return 'bg-amber-100 text-amber-800';
+      case 'closed': return 'bg-emerald-100 text-emerald-700';
+      default: return 'bg-slate-100 text-slate-700';
+    }
+  };
+
+  function setEditMode(v){
+    isEdit = !!v;
+
+    // buttons
+    btnEdit?.classList.toggle('hidden', isEdit);
+    btnCancel?.classList.toggle('hidden', !isEdit);
+    btnSave?.classList.toggle('hidden', !isEdit);
+
+    // switch view/edit fields
+    viewStatus?.classList.toggle('hidden', isEdit);
+    editStatus?.classList.toggle('hidden', !isEdit);
+
+    if(inDev) inDev.classList.toggle('hidden', !isEdit);
+    if(elDev) elDev.classList.toggle('hidden', isEdit);
+
+    if(inUid) inUid.classList.toggle('hidden', !isEdit);
+    if(elUid) elUid.classList.toggle('hidden', isEdit);
+
+    editExtra?.classList.toggle('hidden', !isEdit);
+
+    if(errEdit){
+      errEdit.classList.add('hidden');
+      errEdit.textContent = '';
+    }
+  }
+
+  function openModal(){
+    modal?.classList.remove('hidden');
+    modal?.setAttribute('aria-hidden','false');
+    document.body.classList.add('overflow-hidden');
+  }
+
+  function closeModal(){
+    modal?.classList.add('hidden');
+    modal?.setAttribute('aria-hidden','true');
+    document.body.classList.remove('overflow-hidden');
+    setEditMode(false);
+  }
+
+  document.querySelectorAll('[data-mdm-close]').forEach(el => {
+    el.addEventListener('click', closeModal);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape') closeModal();
+  });
+
+  btnEdit?.addEventListener('click', () => setEditMode(true));
+  btnCancel?.addEventListener('click', () => setEditMode(false));
+
+  async function loadDetail(url){
+    current.detailUrl = url;
+    setEditMode(false);
+
+    if(!tbody) return;
+    tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">Loading...</td></tr>`;
+
+    try{
+      const res = await fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+      if(!res.ok) throw new Error('bad response');
+      const json = await res.json();
+      if(!json.ok) throw new Error('not ok');
+
+      const m = json.machine || {};
+      const alarms = Array.isArray(json.alarms) ? json.alarms : [];
+
+      current.updateUrl = m.update_url || null;
+      current.machineId = m.id || null;
+
+      // header view
+      if(elCode) elCode.textContent = m.code ?? '-';
+      if(elName) elName.textContent = m.name ?? '-';
+      if(elLoc)  elLoc.textContent  = m.location ?? '-';
+
+      // view fields
+      if(elDev) elDev.textContent = m.esp_device_id ?? '-';
+      if(elUid) elUid.textContent = m.nfc_uid ?? '-';
+
+      // badge view
+      if(elBadge){
+        elBadge.textContent = m.status_label ?? '-';
+        elBadge.className = `px-4 py-2 rounded-full text-sm font-bold ${badgeClass(m.status)}`;
+      }
+
+      // fill edit inputs
+      if(inStatus) inStatus.value = m.status ?? 'idle';
+      if(inDev) inDev.value = m.esp_device_id ?? '';
+      if(inUid) inUid.value = m.nfc_uid ?? '';
+      if(inName) inName.value = m.name ?? '';
+      if(inLoc) inLoc.value = m.location ?? '';
+
+      // CLOSE button
+      if(closeForm){
+        if(m.can_close){
+          closeForm.classList.remove('hidden');
+          closeForm.setAttribute('action', m.close_url || '');
+        }else{
+          closeForm.classList.add('hidden');
+          closeForm.setAttribute('action', '');
+        }
+      }
+
+      // alarms
+      if(alarms.length === 0){
+        tbody.innerHTML = `
+          <tr><td colspan="5" class="py-4 text-center text-slate-500">Belum ada riwayat alarm.</td></tr>
+        `;
+      }else{
+        tbody.innerHTML = alarms.map(a => `
+          <tr>
+            <td class="py-2">${a.opened_at ?? '-'}</td>
+            <td class="py-2 font-semibold">${a.status ?? '-'}</td>
+            <td class="py-2">${a.handled_by_role ?? '-'}</td>
+            <td class="py-2">${a.in_progress_at ?? '-'}</td>
+            <td class="py-2">${a.closed_at ?? '-'}</td>
+          </tr>
+        `).join('');
+      }
+
+      openModal();
+    }catch(e){
+      tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-rose-700">Gagal load detail.</td></tr>`;
+      openModal();
+    }
+  }
+
+  // SAVE
+  btnSave?.addEventListener('click', async () => {
+    if(!current.updateUrl) return;
+
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+      || document.querySelector('input[name="_token"]')?.value
+      || '';
+
+    const payload = {
+      name: inName?.value || '',
+      location: inLoc?.value || '',
+      esp_device_id: inDev?.value || '',
+      nfc_uid: inUid?.value || '',
+      status: inStatus?.value || 'idle',
+    };
+
+    try{
+      if(errEdit){ errEdit.classList.add('hidden'); errEdit.textContent=''; }
+      btnSave.disabled = true;
+      btnSave.textContent = 'Menyimpan...';
+
+      const res = await fetch(current.updateUrl, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': token,
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ ...payload, _method: 'PUT' })
+      });
+
+      const json = await res.json().catch(()=>({ ok:false }));
+      if(!res.ok || !json.ok){
+        throw new Error(json.message || 'Gagal simpan.');
+      }
+
+      // update tampilan header + view
+      if(elName) elName.textContent = payload.name || '-';
+      if(elLoc)  elLoc.textContent  = payload.location || '-';
+      if(elDev)  elDev.textContent  = payload.esp_device_id || '-';
+      if(elUid)  elUid.textContent  = payload.nfc_uid || '-';
+
+      if(elBadge){
+        const st = payload.status;
+        elBadge.textContent = String(st).replaceAll('_',' ').toUpperCase();
+        elBadge.className = `px-4 py-2 rounded-full text-sm font-bold ${badgeClass(st)}`;
+      }
+
+      setEditMode(false);
+
+      // refresh list/stats dashboard
+      if(typeof window._andonRefresh === 'function') window._andonRefresh();
+
+    }catch(e){
+      if(errEdit){
+        errEdit.textContent = e.message || 'Gagal simpan.';
+        errEdit.classList.remove('hidden');
+      }
+    }finally{
+      btnSave.disabled = false;
+      btnSave.textContent = 'Simpan';
+    }
+  });
+
+  // klik card => buka modal
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest('.machine-card');
+    if(!card) return;
+
+    // kalau klik button/form di card, jangan buka detail (kecuali kamu mau)
+    if(e.target.closest('button, a, form, input, select, textarea')) return;
+
+    const url = card.getAttribute('data-detail-url');
+    if(!url) return;
+
+    e.preventDefault();
+    loadDetail(url);
+  });
+
+})();
+</script>
+
 
   </div>
 </x-app-layout>

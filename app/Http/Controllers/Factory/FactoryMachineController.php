@@ -4,121 +4,222 @@ namespace App\Http\Controllers\Factory;
 
 use App\Http\Controllers\Controller;
 use App\Models\FactoryMachine;
+use App\Models\FactoryAlarm;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
-use App\Models\FactoryAlarm;
-
 
 class FactoryMachineController extends Controller
 {
     public function index(Request $request)
-{
-    $tz = 'Asia/Jakarta';
-    $today = now($tz)->toDateString();
-    $q = trim((string) $request->query('q', ''));
+    {
+        $tz = 'Asia/Jakarta';
+        $today = now($tz)->toDateString();
+        $q = trim((string) $request->query('q', ''));
 
-    $machines = FactoryMachine::query()
-        ->when($q !== '', function ($query) use ($q) {
-            $query->where('code', 'like', "%{$q}%")
-                ->orWhere('name', 'like', "%{$q}%")
-                ->orWhere('location', 'like', "%{$q}%");
-        })
-        ->orderBy('code')
-        ->get();
+        // ✅ LIST (paginate 6) + prioritas OPEN di atas
+        $machines = FactoryMachine::query()
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($qq) use ($q) {
+                    $qq->where('code', 'like', "%{$q}%")
+                       ->orWhere('name', 'like', "%{$q}%")
+                       ->orWhere('location', 'like', "%{$q}%");
+                });
+            })
+            ->orderByRaw("
+                CASE status
+                  WHEN 'open' THEN 0
+                  WHEN 'in_progress' THEN 1
+                  WHEN 'idle' THEN 2
+                  WHEN 'closed' THEN 3
+                  ELSE 9
+                END
+            ")
+            ->orderByDesc('last_alarm_at')
+            ->orderBy('code')
+            ->paginate(6)
+            ->withQueryString();
 
-    $stats = [
-        'open'         => $machines->where('status', 'open')->count(),
-        'in_progress'  => $machines->where('status', 'in_progress')->count(),
-        'closed_today' => FactoryAlarm::whereNotNull('closed_at')
+        // ✅ STATS TOTAL (tidak ikut pagination)
+        $totalMesin  = FactoryMachine::count();
+        $mesinAktif  = FactoryMachine::whereIn('status', ['open', 'in_progress'])->count();
+
+        $issueOpen   = FactoryMachine::where('status', 'open')->count();
+        $issueProg   = FactoryMachine::where('status', 'in_progress')->count();
+        $issueClosed = FactoryAlarm::whereNotNull('closed_at')->count(); // total closed (all time)
+
+        // kalau kamu butuh "closed hari ini" untuk card lain:
+        $closedToday = FactoryAlarm::whereNotNull('closed_at')
             ->whereDate('closed_at', $today)
-            ->count(),
-    ];
+            ->count();
 
-    return view('factory.machines.index', compact('machines', 'q', 'stats'));
-}
+        // stats untuk JS auto-refresh (kalau kamu masih pakai updateStats(stats))
+        $stats = [
+            'total_mesin'   => $totalMesin,
+            'mesin_aktif'   => $mesinAktif,
+            'open'          => $issueOpen,
+            'in_progress'   => $issueProg,
+            'issue_closed'  => $issueClosed,
+            'closed_today'  => $closedToday,
+        ];
+
+        return view('factory.machines.index', compact(
+            'machines',
+            'q',
+            'stats',
+            'totalMesin',
+            'mesinAktif',
+            'issueOpen',
+            'issueProg',
+            'issueClosed'
+        ));
+    }
 
     public function show(FactoryMachine $machine)
     {
         $alarms = $machine->alarms()
             ->latest()
-            ->limit(30)
+            ->limit(6)
             ->get();
 
         return view('factory.machines.show', compact('machine', 'alarms'));
     }
 
-    // ✅ JSON feed untuk auto-refresh
+    // ✅ JSON feed untuk auto-refresh (ikut page & q)
     public function feed(Request $request)
-{
-    $tz = 'Asia/Jakarta';
-    $today = now($tz)->toDateString();
-    $q  = trim((string) $request->query('q', ''));
+    {
+        $tz = 'Asia/Jakarta';
+        $today = now($tz)->toDateString();
+        $q = trim((string) $request->query('q', ''));
 
-    $machines = FactoryMachine::query()
-        ->when($q !== '', function ($query) use ($q) {
-            $query->where('code', 'like', "%{$q}%")
-                ->orWhere('name', 'like', "%{$q}%")
-                ->orWhere('location', 'like', "%{$q}%");
-        })
-        ->orderBy('code')
-        ->get();
+        // ✅ STATS TOTAL (tidak ikut pagination)
+        $totalMesin  = FactoryMachine::count();
+        $mesinAktif  = FactoryMachine::whereIn('status', ['open', 'in_progress'])->count();
 
-    $data = $machines->map(function ($m) use ($tz) {
-        return [
-            'id'            => $m->id,
-            'code'          => $m->code,
-            'name'          => $m->name,
-            'location'      => $m->location,
-            'esp_device_id' => $m->esp_device_id,
-            'nfc_uid'       => $m->nfc_uid,
-            'status'        => $m->status,
-            'last_alarm'    => $m->last_alarm_at
-                ? \Carbon\Carbon::parse($m->last_alarm_at)->timezone($tz)->format('d M Y H:i')
-                : '-',
-            'show_url'      => route('admin.factory.machines.show', $m),
-        ];
-    });
+        $issueOpen   = FactoryMachine::where('status', 'open')->count();
+        $issueProg   = FactoryMachine::where('status', 'in_progress')->count();
+        $issueClosed = FactoryAlarm::whereNotNull('closed_at')->count();
 
-    $stats = [
-        'open'         => $machines->where('status', 'open')->count(),
-        'in_progress'  => $machines->where('status', 'in_progress')->count(),
-        'closed_today' => FactoryAlarm::whereNotNull('closed_at')
+        $closedToday = FactoryAlarm::whereNotNull('closed_at')
             ->whereDate('closed_at', $today)
-            ->count(),
-    ];
+            ->count();
 
-    return response()->json([
-        'ok'    => true,
-        'stats' => $stats,
-        'data'  => $data,
-    ]);
-}
+        $stats = [
+            'total_mesin'   => $totalMesin,
+            'mesin_aktif'   => $mesinAktif,
+            'open'          => $issueOpen,
+            'in_progress'   => $issueProg,
+            'issue_closed'  => $issueClosed,
+            'closed_today'  => $closedToday,
+        ];
 
+        // ✅ LIST mesin: paginated 6, OPEN paling atas
+        $paginator = FactoryMachine::query()
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($qq) use ($q) {
+                    $qq->where('code', 'like', "%{$q}%")
+                       ->orWhere('name', 'like', "%{$q}%")
+                       ->orWhere('location', 'like', "%{$q}%");
+                });
+            })
+            ->orderByRaw("
+                CASE status
+                  WHEN 'open' THEN 0
+                  WHEN 'in_progress' THEN 1
+                  WHEN 'idle' THEN 2
+                  WHEN 'closed' THEN 3
+                  ELSE 9
+                END
+            ")
+            ->orderByDesc('last_alarm_at')
+            ->orderBy('code')
+            ->paginate(6); // otomatis baca ?page=...
 
-    public function close(FactoryMachine $machine, Request $request)
-{
-    // ambil alarm terakhir yang masih aktif (open / in_progress)
-    $alarm = $machine->alarms()
-        ->whereIn('status', ['open','in_progress'])
-        ->latest()
-        ->first();
+        $data = collect($paginator->items())->map(function ($m) use ($tz) {
+            return [
+                'id'            => $m->id,
+                'code'          => $m->code,
+                'name'          => $m->name,
+                'location'      => $m->location,
+                'esp_device_id' => $m->esp_device_id,
+                'nfc_uid'       => $m->nfc_uid,
+                'status'        => $m->status,
+                'last_alarm'    => $m->last_alarm_at
+                    ? Carbon::parse($m->last_alarm_at)->timezone($tz)->format('d M Y H:i')
+                    : '-',
+                'show_url'      => route('admin.factory.machines.show', $m),
+            ];
+        });
 
-    // update mesin jadi closed
-    $machine->update([
-        'status' => 'closed',
-    ]);
-
-    // kalau ada alarm aktif, tutup alarmnya
-    if ($alarm) {
-        $alarm->update([
-            'status' => 'closed',
-            'closed_at' => now(),
+        return response()->json([
+            'ok'    => true,
+            'stats' => $stats,
+            'data'  => $data,
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page'    => $paginator->lastPage(),
+                'per_page'     => $paginator->perPage(),
+                'total'        => $paginator->total(),
+            ],
         ]);
     }
 
-    return redirect()
-        ->route('admin.factory.machines.show', $machine)
-        ->with('status', 'Alarm berhasil di-CLOSE ✅');
-}
+    public function close(FactoryMachine $machine, Request $request)
+    {
+        $alarm = $machine->alarms()
+            ->whereIn('status', ['open', 'in_progress'])
+            ->latest()
+            ->first();
+
+        $machine->update([
+            'status' => 'closed',
+        ]);
+
+        if ($alarm) {
+            $alarm->update([
+                'status'    => 'closed',
+                'closed_at' => now(),
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.factory.machines.show', $machine)
+            ->with('status', 'Alarm berhasil di-CLOSE ✅');
+    }
+
+    public function detail(FactoryMachine $machine)
+    {
+        $tz = 'Asia/Jakarta';
+
+        $alarms = $machine->alarms()
+            ->latest()
+            ->limit(30)
+            ->get()
+            ->map(function ($a) use ($tz) {
+                return [
+                    'opened_at'      => optional($a->opened_at)->timezone($tz)->format('d M Y H:i'),
+                    'status'         => strtoupper(str_replace('_',' ', $a->status)),
+                    'handled_by_role'=> $a->handled_by_role ? strtoupper($a->handled_by_role) : '-',
+                    'in_progress_at' => optional($a->in_progress_at)->timezone($tz)->format('d M Y H:i'),
+                    'closed_at'      => optional($a->closed_at)->timezone($tz)->format('d M Y H:i'),
+                ];
+            });
+
+        return response()->json([
+            'ok' => true,
+            'machine' => [
+                'id'           => $machine->id,
+                'code'         => $machine->code,
+                'name'         => $machine->name,
+                'location'     => $machine->location ?? '-',
+                'status'       => $machine->status,
+                'status_label' => strtoupper(str_replace('_',' ', $machine->status)),
+                'esp_device_id'=> $machine->esp_device_id,
+                'nfc_uid'      => $machine->nfc_uid,
+                'can_close'    => in_array($machine->status, ['open','in_progress']),
+                'close_url'    => route('admin.factory.machines.close', $machine),
+            ],
+            'alarms' => $alarms,
+        ]);
+    }
 
 }

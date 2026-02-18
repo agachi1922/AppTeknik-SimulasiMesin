@@ -33,6 +33,9 @@ Route::get('/', function () {
         : redirect()->route('dashboard');
 });
 
+Route::get('/admin/factory/machines/{machine}/detail', [FactoryMachineController::class, 'detail'])
+    ->name('admin.factory.machines.detail');
+
 // =====================
 // AUTHENTICATED ROUTES (ADMIN + OPERATOR)
 // =====================
@@ -40,6 +43,8 @@ Route::middleware(['auth'])->group(function () {
 
     // Operator dashboard (admin juga bisa akses, tapi home diarahkan ke admin.dashboard)
     Route::get('/dashboard', [DashboardController::class, 'operator'])->name('dashboard');
+    Route::get('/admin/dashboard/feed', [AdminDashboardController::class, 'feed'])
+        ->name('admin.dashboard.feed');
 
     // OPERATOR: Data Produksi READ ONLY
     Route::resource('data', ProductionController::class)
@@ -55,6 +60,32 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     
+});
+
+
+Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
+
+    // ✅ feed auto refresh
+    Route::get('/dashboard/feed', [DashboardController::class, 'feed'])->name('dashboard.feed');
+
+    // ✅ modal detail (HTML partial via JSON)
+    Route::get('/andon/machines/{machine}/modal', [DashboardController::class, 'machineModal'])
+        ->name('andon.machines.modal');
+});
+
+Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () {
+
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/feed', [DashboardController::class, 'feed'])->name('dashboard.feed');
+
+    // ✅ endpoint untuk isi modal detail (HTML partial)
+    Route::get('/andon/machines/{machine}/modal', [DashboardController::class, 'machineModal'])
+        ->name('andon.machines.modal');
+
+    // manual alarm
+    Route::post('/machines/{machine}/alarm/on',  [MachineAlarmController::class, 'on'])->name('machines.alarm.on');
+    Route::post('/machines/{machine}/alarm/off', [MachineAlarmController::class, 'off'])->name('machines.alarm.off');
 });
 
 // =====================

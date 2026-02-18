@@ -15,24 +15,35 @@ class MachineAlarmController extends Controller
 
     public function on(Request $request, Machine $machine)
     {
-        // update status mesin (alarm ON)
+        // kalau belum ON: start alarm
         if (!$machine->alarm_on) {
             $machine->update([
                 'alarm_on'            => true,
                 'alarm_started_at'    => now(),
                 'alarm_last_event_at' => now(),
+
+                // ✅ ANDON sinkron
+                'andon_status'        => 'open',
+                'last_alarm_at'       => now(),
             ]);
 
             MachineAlarmLog::create([
-                'machine_id'        => $machine->id,
-                'trigger_event'     => 'MANUAL_ON',
-                'source_device_id'  => $this->receiverId,
-                'started_at'        => now(),
+                'machine_id'       => $machine->id,
+
+                // log teknis lama
+                'trigger_event'    => 'MANUAL_ON',
+                'source_device_id' => $this->receiverId,
+                'started_at'       => now(),
+
+                // ✅ ANDON lifecycle (aktifkan kalau kolom ada di tabel)
+                'status'           => 'open',
+                'opened_at'        => now(),
             ]);
         } else {
             // kalau sudah ON, cukup refresh last event time
             $machine->update([
                 'alarm_last_event_at' => now(),
+                'last_alarm_at'       => now(), // tetap update supaya "fresh"
             ]);
         }
 
@@ -43,7 +54,7 @@ class MachineAlarmController extends Controller
             'payload'   => [
                 'machine_kode' => $machine->kode,
             ],
-            'status'    => 'PENDING', // kalau kolom status ada
+            'status'    => 'PENDING',
         ]);
 
         return back()->with('status', "Alarm ON dikirim untuk {$machine->kode}.");
@@ -51,7 +62,8 @@ class MachineAlarmController extends Controller
 
     public function off(Request $request, Machine $machine)
     {
-        // matikan status + tutup log aktif terakhir
+        // matikan bunyi alarm + set IN_PROGRESS (bukan closed)
+        // closed biar dari NFC/RFID confirm
         if ($machine->alarm_on && $machine->alarm_started_at) {
             $started  = $machine->alarm_started_at;
             $duration = now()->diffInSeconds($started);
@@ -60,6 +72,9 @@ class MachineAlarmController extends Controller
                 'alarm_on'            => false,
                 'alarm_started_at'    => null,
                 'alarm_last_event_at' => now(),
+
+                // ✅ ANDON sinkron
+                'andon_status'        => 'in_progress',
             ]);
 
             $log = MachineAlarmLog::where('machine_id', $machine->id)
@@ -69,15 +84,21 @@ class MachineAlarmController extends Controller
 
             if ($log) {
                 $log->update([
-                    'ended_at'          => now(),
-                    'duration_seconds'  => $duration,
+                    'ended_at'         => now(),
+                    'duration_seconds' => $duration,
+
+                    // ✅ ANDON lifecycle (aktifkan kalau kolom ada)
+                    'status'          => 'in_progress',
+                    'in_progress_at'  => now(),
                 ]);
             }
         } else {
-            // kalau tidak ada started_at, tetap update last event
             $machine->update([
                 'alarm_on'            => false,
                 'alarm_last_event_at' => now(),
+
+                // ✅ ANDON sinkron
+                'andon_status'        => 'in_progress',
             ]);
         }
 
