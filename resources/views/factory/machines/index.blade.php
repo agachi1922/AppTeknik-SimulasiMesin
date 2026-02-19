@@ -3,77 +3,67 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-6">
 
     {{-- ===================== HERO (GRADIENT) ===================== --}}
-    <div class="mt-2 rounded-3xl bg-gradient-to-r from-blue-950 to-blue-800 text-white p-6 sm:p-8">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div class="mt-2 rounded-3xl bg-gradient-to-r from-blue-950 to-blue-800 text-white px-6 py-6 sm:px-8">
+
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+
+        {{-- LEFT --}}
         <div>
-          <h1 class="text-2xl sm:text-3xl font-bold">Admin Dashboard</h1>
-          <p class="text-blue-100 mt-1">APP Teknik — Admin Panel</p>
-
-          {{-- Andon meta --}}
-          <div class="mt-3 text-xs text-blue-100/80 flex items-center gap-2 flex-wrap">
-            <div>
-              Last update:
-              <span id="lastUpdateTime" class="font-semibold text-white">-</span>
-            </div>
-
-            <button id="btnEnableSound"
-                    type="button"
-                    class="text-xs px-3 py-1 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 font-semibold">
-              Enable Sound
-            </button>
-
-            <span id="soundStatus" class="text-xs text-blue-100/70">Sound: OFF</span>
-          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Machine Panel
+          </h1>
+          <p class="text-blue-100/90 text-sm mt-1">
+            APP Teknik • Monitoring
+          </p>
         </div>
 
-        {{-- Search ke Database --}}
-        <form method="GET" action="{{ route('admin.data.index') }}" class="w-full lg:w-[460px]">
-          <div class="relative">
-            <input
-              type="text"
-              name="q"
-              value="{{ request('q') }}"
-              placeholder="Search (mesin / produk / bahan / keterangan)…"
-              class="w-full rounded-2xl border border-white/20 bg-white/10 text-white placeholder:text-blue-100
-                     focus:outline-none focus:ring-2 focus:ring-white/40 px-4 py-3 pr-24"
-            />
-            <button
-              class="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-white text-blue-900
-                     px-4 py-2 text-sm font-semibold hover:bg-blue-50"
-            >
-              Search
-            </button>
+        {{-- RIGHT --}}
+        <div class="flex flex-wrap items-center gap-3 justify-start lg:justify-end">
+
+          {{-- Last Update --}}
+          <div class="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs backdrop-blur-sm">
+            <svg class="h-4 w-4 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 6v6l4 2" />
+            </svg>
+            <span>Last update:</span>
+            <span id="lastUpdateTime" class="font-semibold text-white">-</span>
           </div>
-        </form>
+
+          {{-- Sound --}}
+          <button id="btnEnableSound"
+                  type="button"
+                  class="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold
+                         hover:bg-white/15">
+            🔊 Enable Sound
+          </button>
+
+          <span id="soundStatus"
+                class="inline-flex items-center gap-2 rounded-xl bg-black/20 px-3 py-2 text-xs font-semibold">
+            <span class="h-2 w-2 rounded-full bg-white/50"></span>
+            Sound: OFF
+          </span>
+
+          {{-- Quick Actions --}}
+          <a href="{{ route('admin.mesin.index') }}"
+               class="hidden inline-flex items-center gap-2 rounded-xl bg-emerald-500 text-white px-4 py-2 text-sm font-semibold hover:bg-emerald-600">
+            Master Mesin
+          </a>
+
+            <a href="{{ route('admin.tickets.index') }}"
+               class="hidden inline-flex items-center gap-2 rounded-xl bg-emerald-500 text-white px-4 py-2 text-sm font-semibold hover:bg-emerald-600">
+              Ticket Teknik
+            </a>
+
+          <button id="btnOpenCreateMachine"
+                  class="inline-flex items-center gap-2 rounded-xl bg-white/10 border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/15">
+            + Tambah Mesin
+          </button>
+
+        </div>
+
       </div>
 
-      {{-- Quick Actions (Admin) --}}
-      <div class="mt-6 flex flex-wrap gap-3">
-        <a href="{{ route('admin.data.index') }}"
-           class="inline-flex items-center rounded-2xl bg-white/10 text-white px-4 py-2 text-sm font-semibold
-                  border border-white/20 hover:bg-white/15">
-          Lihat Database
-        </a>
-
-        <a href="{{ route('admin.mesin.index') }}"
-           class="inline-flex items-center rounded-2xl bg-white/10 text-white px-4 py-2 text-sm font-semibold
-                  border border-white/20 hover:bg-white/15">
-          Master Mesin
-        </a>
-
-        <a href="{{ route('admin.tickets.index') }}"
-           class="inline-flex items-center rounded-2xl bg-emerald-500/90 text-white px-4 py-2 text-sm font-semibold
-                  hover:bg-emerald-500">
-          Ticket Teknik
-        </a>
-
-        <button id="btnOpenCreateMachine" type="button"
-          class="inline-flex items-center rounded-2xl bg-white/10 text-white px-4 py-2 text-sm font-semibold
-                 border border-white/20 hover:bg-white/15">
-          + Tambah Mesin
-        </button>
-
-      </div>
     </div>
 
     {{-- ===================== STATS ===================== --}}
