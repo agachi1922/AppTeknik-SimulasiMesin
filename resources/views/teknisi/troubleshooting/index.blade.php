@@ -246,6 +246,22 @@
                            class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
                   </div>
 
+                <div>
+                  <label class="text-sm font-semibold text-slate-700">Mesin</label>
+
+                  <select x-model="form.mesin_id"
+                          class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white">
+                    <option value="">-- Pilih Mesin --</option>
+
+                    @foreach($mesins as $mesin)
+                      <option value="{{ $mesin->id }}">
+                        {{ $mesin->kode }} - {{ $mesin->nama }}
+                      </option>
+                    @endforeach
+
+                  </select>
+                </div>
+
                   <div>
                     <label class="text-sm font-semibold text-slate-700">PIC</label>
                     <input x-model="form.pic"

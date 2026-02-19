@@ -262,7 +262,7 @@ class LaporanHarianController extends Controller
           'press' => $r['press'] ?? null,
           'time_inject' => $r['time_inject'] ?? null,
           'time_cool' => $r['time_cool'] ?? null,
-          'time_ct' => $r['time_ct'] ?? null,+
+          'time_ct' => $r['time_ct'] ?? null,
           'produksi' => $r['produksi'] ?? null,
         ]);
       }

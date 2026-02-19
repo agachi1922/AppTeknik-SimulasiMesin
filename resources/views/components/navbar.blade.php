@@ -22,7 +22,7 @@
       <div class="flex items-center gap-8">
 
         {{-- Brand --}}
-        <a href="{{ $isAdmin ? $href('admin.dashboard') : $href('dashboard') }}"
+        <a href="{{ $isAdmin ? $href('admin.factory.machines.index') : $href('dashboard') }}"
            class="flex items-center gap-3">
           <div class="w-9 h-9 rounded-xl bg-white grid place-items-center overflow-hidden">
             <img

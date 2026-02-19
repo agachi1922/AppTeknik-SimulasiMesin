@@ -36,7 +36,7 @@
             <option value="">Semua mesin</option>
             @foreach($mesins as $m)
               <option value="{{ $m->id }}" @selected($qMesin == $m->id)>
-                {{ $m->kode }}{{ $m->nama_mesin ? ' — '.$m->nama_mesin : '' }}
+                 {{ $m->kode }}{{ $m->nama ? ' — '.$m->nama : '' }}
               </option>
             @endforeach
           </select>

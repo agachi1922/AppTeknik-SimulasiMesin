@@ -30,8 +30,8 @@ class AuthenticatedSessionController extends Controller
         $user = auth()->user();
 
         return $user->isAdmin()
-            ? redirect()->route('admin.dashboard')
-            : redirect()->route('dashboard');
+            ? redirect()->route('admin.factory.machines.index')
+            : redirect()->route('factory.machines.index');
     }
 
     /**
