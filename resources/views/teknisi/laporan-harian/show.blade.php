@@ -28,7 +28,7 @@
 
     <a href="{{ route('teknisi.laporan-harian.print', $report) }}" target="_blank"
        class="rounded-xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold hover:bg-slate-800">
-      Print
+      Print 
     </a>
   </div>
 </div>

@@ -46,21 +46,20 @@ class FactoryMachineController extends Controller
 
         $issueOpen   = FactoryMachine::where('status', 'open')->count();
         $issueProg   = FactoryMachine::where('status', 'in_progress')->count();
-        $issueClosed = FactoryAlarm::whereNotNull('closed_at')->count(); // total closed (all time)
+        $issueClosed = FactoryAlarm::whereNotNull('closed_at')->count(); // all time
 
-        // kalau kamu butuh "closed hari ini" untuk card lain:
         $closedToday = FactoryAlarm::whereNotNull('closed_at')
             ->whereDate('closed_at', $today)
             ->count();
 
-        // stats untuk JS auto-refresh (kalau kamu masih pakai updateStats(stats))
+        // ✅ PENTING: key stats harus sama dengan Blade kamu (issue_open, issue_in_progress, issue_closed)
         $stats = [
-            'total_mesin'   => $totalMesin,
-            'mesin_aktif'   => $mesinAktif,
-            'open'          => $issueOpen,
-            'in_progress'   => $issueProg,
-            'issue_closed'  => $issueClosed,
-            'closed_today'  => $closedToday,
+            'total_mesin'       => $totalMesin,
+            'mesin_aktif'       => $mesinAktif,
+            'issue_open'        => $issueOpen,
+            'issue_in_progress' => $issueProg,
+            'issue_closed'      => $issueClosed,
+            'closed_today'      => $closedToday,
         ];
 
         return view('factory.machines.index', compact(
@@ -92,7 +91,10 @@ class FactoryMachineController extends Controller
         $today = now($tz)->toDateString();
         $q = trim((string) $request->query('q', ''));
 
-        // ✅ STATS TOTAL (tidak ikut pagination)
+        // online kalau ping < 20 detik terakhir
+        $onlineLimit = now()->subSeconds(20);
+
+        // ✅ STATS TOTAL
         $totalMesin  = FactoryMachine::count();
         $mesinAktif  = FactoryMachine::whereIn('status', ['open', 'in_progress'])->count();
 
@@ -105,15 +107,15 @@ class FactoryMachineController extends Controller
             ->count();
 
         $stats = [
-            'total_mesin'   => $totalMesin,
-            'mesin_aktif'   => $mesinAktif,
-            'open'          => $issueOpen,
-            'in_progress'   => $issueProg,
-            'issue_closed'  => $issueClosed,
-            'closed_today'  => $closedToday,
+            'total_mesin'       => $totalMesin,
+            'mesin_aktif'       => $mesinAktif,
+            'issue_open'        => $issueOpen,
+            'issue_in_progress' => $issueProg,
+            'issue_closed'      => $issueClosed,
+            'closed_today'      => $closedToday,
         ];
 
-        // ✅ LIST mesin: paginated 6, OPEN paling atas
+        // ✅ LIST mesin paginated
         $paginator = FactoryMachine::query()
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($qq) use ($q) {
@@ -133,9 +135,14 @@ class FactoryMachineController extends Controller
             ")
             ->orderByDesc('last_alarm_at')
             ->orderBy('code')
-            ->paginate(6); // otomatis baca ?page=...
+            ->paginate(6);
 
-        $data = collect($paginator->items())->map(function ($m) use ($tz) {
+        $data = collect($paginator->items())->map(function ($m) use ($tz, $onlineLimit) {
+
+            $isOnline = $m->last_seen_at
+                ? Carbon::parse($m->last_seen_at)->gt($onlineLimit)
+                : false;
+
             return [
                 'id'            => $m->id,
                 'code'          => $m->code,
@@ -143,18 +150,25 @@ class FactoryMachineController extends Controller
                 'location'      => $m->location,
                 'esp_device_id' => $m->esp_device_id,
                 'nfc_uid'       => $m->nfc_uid,
-                'status'        => $m->status,
-                'last_alarm'    => $m->last_alarm_at
+
+                // ✅ ini yang dipakai JS
+                'status'    => $m->status ?? 'idle',
+                'is_online' => (bool) $isOnline,
+                'alarm_on'  => (bool) ($m->alarm_on ?? false),
+                'run_time'  => $m->run_time ?? null,
+
+                'last_alarm' => $m->last_alarm_at
                     ? Carbon::parse($m->last_alarm_at)->timezone($tz)->format('d M Y H:i')
                     : '-',
-                'show_url'      => route('admin.factory.machines.show', $m),
+
+                'show_url' => route('admin.factory.machines.show', $m),
             ];
         });
 
         return response()->json([
-            'ok'    => true,
-            'stats' => $stats,
-            'data'  => $data,
+            'ok'         => true,
+            'stats'      => $stats,
+            'data'       => $data,
             'pagination' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page'    => $paginator->lastPage(),
@@ -182,6 +196,15 @@ class FactoryMachineController extends Controller
             ]);
         }
 
+        // ✅ AJAX
+        if ($request->expectsJson() || $request->wantsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'Alarm berhasil di-CLOSE ✅',
+            ]);
+        }
+
+        // ✅ fallback biasa
         return redirect()
             ->route('admin.factory.machines.show', $machine)
             ->with('status', 'Alarm berhasil di-CLOSE ✅');
@@ -197,11 +220,24 @@ class FactoryMachineController extends Controller
             ->get()
             ->map(function ($a) use ($tz) {
                 return [
-                    'opened_at'      => optional($a->opened_at)->timezone($tz)->format('d M Y H:i') ?? '-',
-                    'status'         => strtoupper(str_replace('_',' ', $a->status ?? '-')),
-                    'handled_by_role'=> $a->handled_by_role ? strtoupper($a->handled_by_role) : '-',
-                    'in_progress_at' => optional($a->in_progress_at)->timezone($tz)->format('d M Y H:i') ?? '-',
-                    'closed_at'      => optional($a->closed_at)->timezone($tz)->format('d M Y H:i') ?? '-',
+                    // ✅ AMAN: tidak akan pernah format() null
+                    'opened_at' => $a->opened_at
+                        ? Carbon::parse($a->opened_at)->timezone($tz)->format('d M Y H:i')
+                        : '-',
+
+                    'status' => strtoupper(str_replace('_', ' ', $a->status ?? '-')),
+
+                    'handled_by_role' => $a->handled_by_role
+                        ? strtoupper($a->handled_by_role)
+                        : '-',
+
+                    'in_progress_at' => $a->in_progress_at
+                        ? Carbon::parse($a->in_progress_at)->timezone($tz)->format('d M Y H:i')
+                        : '-',
+
+                    'closed_at' => $a->closed_at
+                        ? Carbon::parse($a->closed_at)->timezone($tz)->format('d M Y H:i')
+                        : '-',
                 ];
             });
 
@@ -215,8 +251,8 @@ class FactoryMachineController extends Controller
                 'esp_device_id' => $machine->esp_device_id,
                 'nfc_uid'       => $machine->nfc_uid,
                 'status'        => $machine->status,
-                'status_label'  => strtoupper(str_replace('_',' ', $machine->status)),
-                'can_close'     => in_array($machine->status, ['open','in_progress']),
+                'status_label'  => strtoupper(str_replace('_', ' ', $machine->status)),
+                'can_close'     => in_array($machine->status, ['open', 'in_progress']),
                 'close_url'     => route('admin.factory.machines.close', $machine),
                 'update_url'    => route('admin.factory.machines.update', $machine),
             ],
@@ -226,7 +262,6 @@ class FactoryMachineController extends Controller
 
     public function update(Request $request, FactoryMachine $machine)
     {
-        // AJAX update: harus return JSON, jangan redirect
         $validated = $request->validate([
             'name'          => ['required','string','max:120'],
             'location'      => ['nullable','string','max:120'],
@@ -248,7 +283,7 @@ class FactoryMachineController extends Controller
                 'esp_device_id' => $machine->esp_device_id,
                 'nfc_uid'       => $machine->nfc_uid,
                 'status'        => $machine->status,
-                'status_label'  => strtoupper(str_replace('_',' ', $machine->status)),
+                'status_label'  => strtoupper(str_replace('_', ' ', $machine->status)),
             ],
         ]);
     }
@@ -287,6 +322,25 @@ class FactoryMachineController extends Controller
                 'status' => $machine->status,
             ],
         ]);
+    }
+
+    public function ping(Request $request)
+    {
+        $request->validate([
+            'esp_device_id' => ['required','string','max:50'],
+        ]);
+
+        $m = FactoryMachine::where('esp_device_id', $request->esp_device_id)->first();
+
+        if(!$m){
+            return response()->json(['ok'=>false,'message'=>'Device not registered'], 404);
+        }
+
+        $m->update([
+            'last_seen_at' => now(),
+        ]);
+
+        return response()->json(['ok'=>true]);
     }
 
 }

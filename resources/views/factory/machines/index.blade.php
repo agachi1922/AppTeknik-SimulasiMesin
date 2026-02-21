@@ -4,17 +4,12 @@
 
     {{-- ===================== HERO (GRADIENT) ===================== --}}
     <div class="mt-2 rounded-3xl bg-gradient-to-r from-blue-950 to-blue-800 text-white px-6 py-6 sm:px-8">
-
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
 
         {{-- LEFT --}}
         <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Machine Panel
-          </h1>
-          <p class="text-blue-100/90 text-sm mt-1">
-            APP Teknik • Monitoring
-          </p>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Machine Panel</h1>
+          <p class="text-blue-100/90 text-sm mt-1">APP Teknik • Monitoring</p>
         </div>
 
         {{-- RIGHT --}}
@@ -23,18 +18,15 @@
           {{-- Last Update --}}
           <div class="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs backdrop-blur-sm">
             <svg class="h-4 w-4 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M12 6v6l4 2" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6l4 2" />
             </svg>
             <span>Last update:</span>
             <span id="lastUpdateTime" class="font-semibold text-white">-</span>
           </div>
 
           {{-- Sound --}}
-          <button id="btnEnableSound"
-                  type="button"
-                  class="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold
-                         hover:bg-white/15">
+          <button id="btnEnableSound" type="button"
+                  class="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/15">
             🔊 Enable Sound
           </button>
 
@@ -44,26 +36,12 @@
             Sound: OFF
           </span>
 
-          {{-- Quick Actions --}}
-          <a href="{{ route('admin.mesin.index') }}"
-               class="hidden inline-flex items-center gap-2 rounded-xl bg-emerald-500 text-white px-4 py-2 text-sm font-semibold hover:bg-emerald-600">
-            Master Mesin
-          </a>
-
-            <a href="{{ route('admin.tickets.index') }}"
-               class="hidden inline-flex items-center gap-2 rounded-xl bg-emerald-500 text-white px-4 py-2 text-sm font-semibold hover:bg-emerald-600">
-              Ticket Teknik
-            </a>
-
           <button id="btnOpenCreateMachine"
                   class="inline-flex items-center gap-2 rounded-xl bg-white/10 border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/15">
             + Tambah Mesin
           </button>
-
         </div>
-
       </div>
-
     </div>
 
     {{-- ===================== STATS ===================== --}}
@@ -110,6 +88,7 @@
     {{-- ===================== LIST MESIN (ANDON) ===================== --}}
     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
       <div class="p-6 sm:p-7">
+
         <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div>
             <h2 class="text-lg font-extrabold text-slate-900">Daftar Mesin (Andon)</h2>
@@ -144,7 +123,7 @@
         <div id="machinesGrid" class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           @forelse($machines as $m)
             @php
-              $status   = $m->status ?? 'idle'; // idle | open | in_progress | closed
+              $status   = $m->status ?? 'idle';
               $isOnline = (bool)($m->is_online ?? false);
               $alarmOn  = (bool)($m->alarm_on ?? false);
               $runText  = $m->run_time ?? null;
@@ -170,7 +149,6 @@
                  data-detail-url="{{ route('admin.factory.machines.detail', $m) }}"
                  class="machine-card rounded-3xl border {{ $tint }} p-5 shadow-sm hover:shadow-md transition cursor-pointer">
 
-              {{-- top row --}}
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                   <div class="text-xs text-slate-500 font-extrabold tracking-widest machine-code">
@@ -185,7 +163,6 @@
                 </div>
 
                 <div class="flex flex-col items-end gap-2 shrink-0">
-
                   <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold {{ $badgeOnline }} machine-online">
                     {{ $isOnline ? 'ONLINE' : 'OFFLINE' }}
                   </span>
@@ -198,21 +175,18 @@
                     {{ $statusLabel }}
                   </span>
 
-                  {{-- keep element always exists for JS --}}
                   <span class="machine-run inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-700 {{ $runText ? '' : 'hidden' }}">
                     RUN: {{ $runText }}
                   </span>
                 </div>
               </div>
 
-              {{-- meta --}}
               <div class="mt-4 text-xs text-slate-500 space-y-1">
                 <div>Device ID: <span class="font-semibold text-slate-700 machine-device">{{ $m->esp_device_id ?? '-' }}</span></div>
                 <div>NFC UID: <span class="font-mono text-slate-700 machine-uid">{{ $m->nfc_uid ?? '-' }}</span></div>
                 <div>Last Alarm: <span class="text-slate-700 machine-last-alarm">{{ $m->last_alarm ?? '-' }}</span></div>
               </div>
 
-              {{-- Ticket Aktif --}}
               <div class="mt-4 rounded-2xl border border-slate-200 bg-white/70 p-4">
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
@@ -236,7 +210,6 @@
                   </span>
                 </div>
               </div>
-
             </div>
           @empty
             <div class="col-span-full text-center py-16 text-slate-500">
@@ -245,48 +218,33 @@
           @endforelse
         </div>
 
-        {{-- Pagination (custom, rapih) --}}
+        {{-- Pagination --}}
         @if ($machines->hasPages())
           <div class="mt-8 flex items-center justify-center">
             <nav class="inline-flex items-center gap-2" aria-label="Pagination">
-              {{-- Prev --}}
               @if ($machines->onFirstPage())
-                <span class="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed">
-                  ‹
-                </span>
+                <span class="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed">‹</span>
               @else
                 <a href="{{ $machines->previousPageUrl() }}"
-                   class="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
-                  ‹
-                </a>
+                   class="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">‹</a>
               @endif
 
-              {{-- Pages --}}
               <div class="inline-flex items-center rounded-xl border border-slate-200 bg-white overflow-hidden">
                 @foreach ($machines->getUrlRange(1, $machines->lastPage()) as $page => $url)
                   @if ($page == $machines->currentPage())
-                    <span class="h-10 min-w-[40px] px-3 inline-flex items-center justify-center text-sm font-extrabold bg-slate-900 text-white">
-                      {{ $page }}
-                    </span>
+                    <span class="h-10 min-w-[40px] px-3 inline-flex items-center justify-center text-sm font-extrabold bg-slate-900 text-white">{{ $page }}</span>
                   @else
                     <a href="{{ $url }}"
-                       class="h-10 min-w-[40px] px-3 inline-flex items-center justify-center text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                      {{ $page }}
-                    </a>
+                       class="h-10 min-w-[40px] px-3 inline-flex items-center justify-center text-sm font-semibold text-slate-700 hover:bg-slate-50">{{ $page }}</a>
                   @endif
                 @endforeach
               </div>
 
-              {{-- Next --}}
               @if ($machines->hasMorePages())
                 <a href="{{ $machines->nextPageUrl() }}"
-                   class="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
-                  ›
-                </a>
+                   class="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">›</a>
               @else
-                <span class="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed">
-                  ›
-                </span>
+                <span class="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed">›</span>
               @endif
             </nav>
           </div>
@@ -294,157 +252,146 @@
 
       </div>
     </div>
-{{-- ===================== MODAL CREATE MESIN ===================== --}}
-<div id="machineCreateModal" class="fixed inset-0 z-50 hidden" aria-hidden="true">
-  <div data-mcm-close class="absolute inset-0 bg-slate-900/50"></div>
 
-  <div class="relative min-h-full flex items-center justify-center p-4">
-    <div class="w-full max-w-2xl rounded-3xl bg-white shadow-xl border border-slate-200 overflow-hidden">
-      <div class="p-6 border-b border-slate-100 flex items-start justify-between gap-4">
-        <div>
-          <h2 class="text-xl font-extrabold text-slate-900">Tambah Mesin Baru</h2>
-          <p class="text-sm text-slate-500 mt-1">Isi data mesin untuk Andon System.</p>
-        </div>
+    {{-- ===================== MODAL CREATE MESIN ===================== --}}
+    <div id="machineCreateModal" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+      <div data-mcm-close class="absolute inset-0 bg-slate-900/50"></div>
 
-        <button type="button" data-mcm-close
-          class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">
-          Tutup
-        </button>
-      </div>
+      <div class="relative min-h-full flex items-center justify-center p-4">
+        <div class="w-full max-w-2xl rounded-3xl bg-white shadow-xl border border-slate-200 overflow-hidden">
+          <div class="p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Tambah Mesin Baru</h2>
+              <p class="text-sm text-slate-500 mt-1">Isi data mesin untuk Andon System.</p>
+            </div>
 
-      <div class="p-6">
-        <p id="mcmError" class="hidden mb-4 text-sm font-semibold text-rose-700"></p>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <div class="text-sm text-slate-600 font-semibold">Kode</div>
-            <input id="mcmCode" type="text"
-              class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20"
-              placeholder="A-1 / B-2 / ..." />
+            <button type="button" data-mcm-close
+                    class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">
+              Tutup
+            </button>
           </div>
 
-          <div>
-            <div class="text-sm text-slate-600 font-semibold">Status</div>
-            <select id="mcmStatus"
-              class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500/20">
-              <option value="idle">IDLE</option>
-              <option value="open">OPEN</option>
-              <option value="in_progress">IN PROGRESS</option>
-              <option value="closed">CLOSED</option>
-            </select>
+          <div class="p-6">
+            <p id="mcmError" class="hidden mb-4 text-sm font-semibold text-rose-700"></p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div class="text-sm text-slate-600 font-semibold">Kode</div>
+                <input id="mcmCode" type="text"
+                       class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20"
+                       placeholder="A-1 / B-2 / ..." />
+              </div>
+
+              <div>
+                <div class="text-sm text-slate-600 font-semibold">Status</div>
+                <select id="mcmStatus"
+                        class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500/20">
+                  <option value="idle">IDLE</option>
+                  <option value="open">OPEN</option>
+                  <option value="in_progress">IN PROGRESS</option>
+                  <option value="closed">CLOSED</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
+                <div class="text-sm text-slate-600 font-semibold">Nama Mesin</div>
+                <input id="mcmName" type="text"
+                       class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20"
+                       placeholder="SIKA / MEPER / SMC ..." />
+              </div>
+
+              <div class="sm:col-span-2">
+                <div class="text-sm text-slate-600 font-semibold">Lokasi (opsional)</div>
+                <input id="mcmLocation" type="text"
+                       class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20"
+                       placeholder="CV Asia / Line A / ..." />
+              </div>
+
+              <div>
+                <div class="text-sm text-slate-600 font-semibold">ESP Device ID</div>
+                <input id="mcmEsp" type="text"
+                       class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20"
+                       placeholder="DEV-001 / esp_a1 ..." />
+              </div>
+
+              <div>
+                <div class="text-sm text-slate-600 font-semibold">NFC UID</div>
+                <input id="mcmUid" type="text"
+                       class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-mono font-semibold focus:ring-2 focus:ring-blue-500/20"
+                       placeholder="04A1B2C3..." />
+              </div>
+            </div>
+
+            <div class="mt-6 flex items-center justify-end gap-2">
+              <button type="button" data-mcm-close
+                      class="rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-extrabold hover:bg-slate-50">
+                Batal
+              </button>
+
+              <button id="mcmBtnSave" type="button"
+                      class="rounded-2xl bg-slate-900 text-white px-6 py-2.5 text-sm font-extrabold hover:bg-slate-800">
+                Simpan
+              </button>
+            </div>
           </div>
-
-          <div class="sm:col-span-2">
-            <div class="text-sm text-slate-600 font-semibold">Nama Mesin</div>
-            <input id="mcmName" type="text"
-              class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20"
-              placeholder="SIKA / MEPER / SMC ..." />
-          </div>
-
-          <div class="sm:col-span-2">
-            <div class="text-sm text-slate-600 font-semibold">Lokasi (opsional)</div>
-            <input id="mcmLocation" type="text"
-              class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20"
-              placeholder="CV Asia / Line A / ..." />
-          </div>
-
-          <div>
-            <div class="text-sm text-slate-600 font-semibold">ESP Device ID</div>
-            <input id="mcmEsp" type="text"
-              class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20"
-              placeholder="DEV-001 / esp_a1 ..." />
-          </div>
-
-          <div>
-            <div class="text-sm text-slate-600 font-semibold">NFC UID</div>
-            <input id="mcmUid" type="text"
-              class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-mono font-semibold focus:ring-2 focus:ring-blue-500/20"
-              placeholder="04A1B2C3..." />
-          </div>
-        </div>
-
-        <div class="mt-6 flex items-center justify-end gap-2">
-          <button type="button" data-mcm-close
-            class="rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-extrabold hover:bg-slate-50">
-            Batal
-          </button>
-
-          <button id="mcmBtnSave" type="button"
-            class="rounded-2xl bg-slate-900 text-white px-6 py-2.5 text-sm font-extrabold hover:bg-slate-800">
-            Simpan
-          </button>
         </div>
       </div>
     </div>
-  </div>
-</div>
 
-
-    {{-- ===================== MODAL DETAIL MESIN (SHOW DI DASHBOARD) ===================== --}}
+    {{-- ===================== MODAL DETAIL MESIN (SATU SAJA) ===================== --}}
     <div id="machineDetailModal" class="fixed inset-0 z-50 hidden" aria-hidden="true">
       <div data-mdm-close class="absolute inset-0 bg-slate-900/50"></div>
 
       <div class="relative min-h-full flex items-center justify-center p-4">
         <div class="w-full max-w-4xl rounded-3xl bg-white shadow-xl border border-slate-200 overflow-hidden">
-          {{-- Header modal --}}
-            <div class="p-6 border-b border-slate-100 flex items-start justify-between gap-4">
-              <div>
-                <div id="mdmCode" class="text-xs text-slate-500 uppercase tracking-wide">-</div>
-                <h2 id="mdmName" class="text-2xl font-extrabold text-slate-900 mt-1">-</h2>
-                <p id="mdmLocation" class="text-sm text-slate-500">-</p>
-              </div>
 
-              <div class="flex items-center gap-2">
-                {{-- EDIT controls --}}
-                <button id="mdmBtnEdit" type="button"
-                        class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold hover:bg-slate-50">
-                  ✏️ Edit
-                </button>
-
-                <button id="mdmBtnCancel" type="button"
-                        class="hidden rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold hover:bg-slate-50">
-                  Batal
-                </button>
-
-                <button id="mdmBtnSave" type="button"
-                        class="hidden rounded-xl bg-slate-900 text-white px-4 py-2 text-sm font-extrabold hover:bg-slate-800">
-                  Simpan
-                </button>
-
-                {{-- CLOSE alarm --}}
-                <form id="mdmCloseForm" method="POST" action="" class="hidden">
-                  @csrf
-                  <button type="submit"
-                    class="rounded-xl bg-emerald-600 text-white px-4 py-2 text-sm font-bold hover:bg-emerald-700">
-                    CLOSE
-                  </button>
-                </form>
-
-                <button type="button" data-mdm-close
-                        class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">
-                  Tutup
-                </button>
-              </div>
+          <div class="p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+            <div>
+              <div id="mdmCode" class="text-xs text-slate-500 uppercase tracking-wide">-</div>
+              <h2 id="mdmName" class="text-2xl font-extrabold text-slate-900 mt-1">-</h2>
+              <p id="mdmLocation" class="text-sm text-slate-500">-</p>
             </div>
 
-          {{-- Body modal --}}
+            <div class="flex items-center gap-2">
+              <button id="mdmBtnEdit" type="button"
+                      class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold hover:bg-slate-50">
+                ✏️ Edit
+              </button>
+
+              <button id="mdmBtnCancel" type="button"
+                      class="hidden rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold hover:bg-slate-50">
+                Batal
+              </button>
+
+              <button id="mdmBtnSave" type="button"
+                      class="hidden rounded-xl bg-slate-900 text-white px-4 py-2 text-sm font-extrabold hover:bg-slate-800">
+                Simpan
+              </button>
+
+              <button id="mdmBtnClose" type="button"
+                      class="hidden rounded-xl bg-emerald-600 text-white px-4 py-2 text-sm font-bold hover:bg-emerald-700">
+                CLOSE
+              </button>
+
+              <button type="button" data-mdm-close
+                      class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">
+                Tutup
+              </button>
+            </div>
+          </div>
+
           <div class="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
 
-            {{-- Status Card --}}
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <div class="flex items-start justify-between gap-4">
                 <div>
                   <div class="text-sm text-slate-500">Status Saat Ini</div>
 
-                  {{-- VIEW --}}
                   <div id="mdmViewStatus" class="mt-2">
                     <span id="mdmStatusBadge"
-                          class="px-4 py-2 rounded-full text-sm font-bold bg-slate-100 text-slate-700">
-                      -
-                    </span>
+                          class="px-4 py-2 rounded-full text-sm font-bold bg-slate-100 text-slate-700">-</span>
                   </div>
 
-                  {{-- EDIT --}}
                   <div id="mdmEditStatus" class="mt-2 hidden">
                     <select id="mdmStatusSelect"
                             class="rounded-2xl border border-slate-200 px-4 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500/20">
@@ -458,11 +405,8 @@
 
                 <div class="text-right text-sm text-slate-500">
                   <div>Device ID</div>
-
-                  {{-- VIEW --}}
                   <div id="mdmDeviceId" class="font-semibold text-slate-700">-</div>
 
-                  {{-- EDIT --}}
                   <input id="mdmDeviceIdInput" type="text"
                          class="hidden mt-1 w-64 max-w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500/20"
                          placeholder="DEV-..." />
@@ -471,17 +415,13 @@
 
               <div class="mt-6 text-sm text-slate-500">
                 NFC UID:
-
-                {{-- VIEW --}}
                 <div id="mdmUid" class="font-mono text-slate-700 mt-1">-</div>
 
-                {{-- EDIT --}}
                 <input id="mdmUidInput" type="text"
                        class="hidden mt-2 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-mono text-slate-700 focus:ring-2 focus:ring-blue-500/20"
                        placeholder="UID-..." />
               </div>
 
-              {{-- EDIT: Nama & Lokasi --}}
               <div id="mdmEditExtra" class="hidden mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <div class="text-sm text-slate-500">Nama Mesin</div>
@@ -500,7 +440,6 @@
               <p id="mdmEditError" class="hidden mt-4 text-sm font-semibold text-rose-700"></p>
             </div>
 
-            {{-- Alarm History --}}
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h3 class="text-lg font-bold text-slate-900 mb-4">Riwayat Alarm</h3>
 
@@ -518,14 +457,11 @@
 
                   <tbody id="mdmAlarmTbody" class="divide-y">
                     <tr>
-                      <td colspan="5" class="py-4 text-center text-slate-500">
-                        Loading...
-                      </td>
+                      <td colspan="5" class="py-4 text-center text-slate-500">Loading...</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-
             </div>
 
           </div>
@@ -533,16 +469,14 @@
       </div>
     </div>
 
-    {{-- ===================== SCRIPTS ===================== --}}
+    {{-- ===================== SCRIPTS: FEED + REFRESH HANDLER ===================== --}}
     <script>
       (function () {
         const FEED_URL = "{{ route('admin.factory.machines.feed') }}";
         const INTERVAL_MS = 5000;
 
-        // status sebelumnya
-        const prevStatus = new Map(); // id -> status
+        const prevStatus = new Map();
 
-        // ===== sound =====
         let soundEnabled = false;
         let alarmAudio = null;
 
@@ -640,6 +574,7 @@
 
         function updateStats(stats){
           if(!stats) return;
+
           const elTotal = document.getElementById('statTotalMesin');
           const elAktif = document.getElementById('statMesinAktif');
           const elOpen  = document.getElementById('statOpen');
@@ -658,9 +593,9 @@
           addList.forEach(c => el.classList.add(c));
         };
 
-        const ALL_CARD = ['bg-red-50','border-red-200','bg-white','border-slate-200'];
+        const ALL_CARD   = ['bg-red-50','border-red-200','bg-white','border-slate-200'];
         const ALL_ONLINE = ['bg-emerald-100','text-emerald-700','bg-rose-100','text-rose-700'];
-        const ALL_ALARM = ['bg-red-600','text-white','bg-slate-100','text-slate-700'];
+        const ALL_ALARM  = ['bg-red-600','text-white','bg-slate-100','text-slate-700'];
         const ALL_STATUS = ['bg-red-100','text-red-700','bg-amber-100','text-amber-800','bg-emerald-100','text-emerald-700','bg-slate-100','text-slate-700'];
 
         async function refresh() {
@@ -672,8 +607,8 @@
             });
             if (!res.ok) return;
 
-            const json = await res.json();
-            if (!json.ok) return;
+            const json = await res.json().catch(()=>null);
+            if (!json || !json.ok) return;
 
             updateStats(json.stats);
             updateLastUpdateTime();
@@ -694,33 +629,25 @@
               }
               prevStatus.set(m.id, now);
 
-              // tint card
               const tint = (m.alarm_on || now === 'open')
                 ? ['bg-red-50','border-red-200']
                 : ['bg-white','border-slate-200'];
               setClasses(card, tint, ALL_CARD);
 
-              // online
               const online = card.querySelector('.machine-online');
               if (online) {
                 online.textContent = m.is_online ? 'ONLINE' : 'OFFLINE';
-                const cls = m.is_online
-                  ? ['bg-emerald-100','text-emerald-700']
-                  : ['bg-rose-100','text-rose-700'];
+                const cls = m.is_online ? ['bg-emerald-100','text-emerald-700'] : ['bg-rose-100','text-rose-700'];
                 setClasses(online, cls, ALL_ONLINE);
               }
 
-              // alarm
               const alarm = card.querySelector('.machine-alarm');
               if (alarm) {
                 alarm.textContent = 'ALARM: ' + (m.alarm_on ? 'ON' : 'OFF');
-                const cls = m.alarm_on
-                  ? ['bg-red-600','text-white']
-                  : ['bg-slate-100','text-slate-700'];
+                const cls = m.alarm_on ? ['bg-red-600','text-white'] : ['bg-slate-100','text-slate-700'];
                 setClasses(alarm, cls, ALL_ALARM);
               }
 
-              // status
               const badge = card.querySelector('.machine-badge');
               if (badge) {
                 const label = String(now || '').replaceAll('_',' ').toUpperCase();
@@ -733,7 +660,6 @@
                 setClasses(badge, cls, ALL_STATUS);
               }
 
-              // run
               const run = card.querySelector('.machine-run');
               if (run) {
                 if (m.run_time) {
@@ -744,7 +670,6 @@
                 }
               }
 
-              // texts
               const last = card.querySelector('.machine-last-alarm');
               if (last) last.textContent = m.last_alarm ?? '-';
 
@@ -761,7 +686,6 @@
           } catch (e) {}
         }
 
-        // baseline
         document.querySelectorAll('[data-machine-id]').forEach(el => {
           const id = parseInt(el.getAttribute('data-machine-id'), 10);
           const badge = el.querySelector('.machine-badge');
@@ -770,13 +694,16 @@
           prevStatus.set(id, statusText);
         });
 
+        // expose global refresh (dipanggil modal)
+        window._andonRefresh = refresh;
+
         updateLastUpdateTime();
         refresh();
         setInterval(refresh, INTERVAL_MS);
       })();
     </script>
 
-    {{-- Modal detail script --}}
+    {{-- ===================== SCRIPTS: DETAIL MODAL (LOAD + EDIT + CLOSE) ===================== --}}
     <script>
       (function(){
         const modal = document.getElementById('machineDetailModal');
@@ -790,7 +717,33 @@
         const elUid   = document.getElementById('mdmUid');
 
         const tbody   = document.getElementById('mdmAlarmTbody');
-        const closeForm = document.getElementById('mdmCloseForm');
+
+        // edit controls
+        const btnEdit   = document.getElementById('mdmBtnEdit');
+        const btnCancel = document.getElementById('mdmBtnCancel');
+        const btnSave   = document.getElementById('mdmBtnSave');
+        const btnClose  = document.getElementById('mdmBtnClose');
+
+        const viewStatus = document.getElementById('mdmViewStatus');
+        const editStatus = document.getElementById('mdmEditStatus');
+        const editExtra  = document.getElementById('mdmEditExtra');
+        const errEdit    = document.getElementById('mdmEditError');
+
+        const inStatus   = document.getElementById('mdmStatusSelect');
+        const inDev      = document.getElementById('mdmDeviceIdInput');
+        const inUid      = document.getElementById('mdmUidInput');
+        const inName     = document.getElementById('mdmNameInput');
+        const inLoc      = document.getElementById('mdmLocationInput');
+
+        let current = {
+          detailUrl: null,
+          updateUrl: null,
+          closeUrl: null,
+          machineId: null,
+          canClose: false,
+        };
+
+        let isEdit = false;
 
         const badgeClass = (status) => {
           switch(status){
@@ -800,6 +753,30 @@
             default: return 'bg-slate-100 text-slate-700';
           }
         };
+
+        function setEditMode(v){
+          isEdit = !!v;
+
+          btnEdit?.classList.toggle('hidden', isEdit);
+          btnCancel?.classList.toggle('hidden', !isEdit);
+          btnSave?.classList.toggle('hidden', !isEdit);
+
+          viewStatus?.classList.toggle('hidden', isEdit);
+          editStatus?.classList.toggle('hidden', !isEdit);
+
+          if(inDev) inDev.classList.toggle('hidden', !isEdit);
+          if(elDev) elDev.classList.toggle('hidden', isEdit);
+
+          if(inUid) inUid.classList.toggle('hidden', !isEdit);
+          if(elUid) elUid.classList.toggle('hidden', isEdit);
+
+          editExtra?.classList.toggle('hidden', !isEdit);
+
+          if(errEdit){
+            errEdit.classList.add('hidden');
+            errEdit.textContent = '';
+          }
+        }
 
         function openModal(){
           modal?.classList.remove('hidden');
@@ -811,6 +788,7 @@
           modal?.classList.add('hidden');
           modal?.setAttribute('aria-hidden','true');
           document.body.classList.remove('overflow-hidden');
+          setEditMode(false);
         }
 
         document.querySelectorAll('[data-mdm-close]').forEach(el => {
@@ -821,46 +799,80 @@
           if(e.key === 'Escape') closeModal();
         });
 
-        async function loadDetail(url){
-          if(!tbody) return;
+        btnEdit?.addEventListener('click', () => setEditMode(true));
+        btnCancel?.addEventListener('click', () => setEditMode(false));
 
-          tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">Loading...</td></tr>`;
+        function setCloseButton(){
+          if(!btnClose) return;
+          if(current.canClose && current.closeUrl){
+            btnClose.classList.remove('hidden');
+          }else{
+            btnClose.classList.add('hidden');
+          }
+        }
+
+        async function loadDetail(url){
+          current.detailUrl = url;
+          setEditMode(false);
+
+          if(tbody){
+            tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">Loading...</td></tr>`;
+          }
 
           try{
-            const res = await fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
-            if(!res.ok) throw new Error('bad response');
-            const json = await res.json();
-            if(!json.ok) throw new Error('not ok');
+            const res = await fetch(url, {
+              headers: { 'Accept': 'application/json' },
+              credentials: 'same-origin'
+            });
+
+            const rawText = await res.text();
+            let json = null;
+            try { json = JSON.parse(rawText); } catch(e){}
+
+            if(!res.ok){
+              throw new Error(`HTTP ${res.status} • ${rawText?.slice(0,180) || 'error'}`);
+            }
+            if(!json || !json.ok){
+              throw new Error(`JSON not ok • ${rawText?.slice(0,180) || 'no body'}`);
+            }
 
             const m = json.machine || {};
             const alarms = Array.isArray(json.alarms) ? json.alarms : [];
 
+            current.updateUrl = m.update_url || null;
+            current.closeUrl  = m.close_url || null;
+            current.machineId = m.id || null;
+            current.canClose  = !!m.can_close;
+
+            // header
             if(elCode) elCode.textContent = m.code ?? '-';
             if(elName) elName.textContent = m.name ?? '-';
             if(elLoc)  elLoc.textContent  = m.location ?? '-';
 
+            // view
             if(elDev) elDev.textContent = m.esp_device_id ?? '-';
             if(elUid) elUid.textContent = m.nfc_uid ?? '-';
 
+            // badge
             if(elBadge){
               elBadge.textContent = m.status_label ?? '-';
               elBadge.className = `px-4 py-2 rounded-full text-sm font-bold ${badgeClass(m.status)}`;
             }
 
-            if(closeForm){
-              if(m.can_close){
-                closeForm.classList.remove('hidden');
-                closeForm.setAttribute('action', m.close_url || '');
-              }else{
-                closeForm.classList.add('hidden');
-                closeForm.setAttribute('action', '');
-              }
-            }
+            // edit inputs
+            if(inStatus) inStatus.value = m.status ?? 'idle';
+            if(inDev) inDev.value = m.esp_device_id ?? '';
+            if(inUid) inUid.value = m.nfc_uid ?? '';
+            if(inName) inName.value = m.name ?? '';
+            if(inLoc) inLoc.value = m.location ?? '';
+
+            setCloseButton();
+
+            // alarms table
+            if(!tbody) return;
 
             if(alarms.length === 0){
-              tbody.innerHTML = `
-                <tr><td colspan="5" class="py-4 text-center text-slate-500">Belum ada riwayat alarm.</td></tr>
-              `;
+              tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">Belum ada riwayat alarm.</td></tr>`;
             }else{
               tbody.innerHTML = alarms.map(a => `
                 <tr>
@@ -874,8 +886,11 @@
             }
 
             openModal();
+
           }catch(e){
-            tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-rose-700">Gagal load detail.</td></tr>`;
+            if(tbody){
+              tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-rose-700">Gagal load detail: ${String(e.message || e).slice(0,180)}</td></tr>`;
+            }
             openModal();
           }
         }
@@ -884,8 +899,6 @@
         document.addEventListener('click', (e) => {
           const card = e.target.closest('.machine-card');
           if(!card) return;
-
-          // kalau klik tombol/action di dalam card, jangan buka modal
           if(e.target.closest('button, a, form, input, select, textarea')) return;
 
           const url = card.getAttribute('data-detail-url');
@@ -894,372 +907,225 @@
           e.preventDefault();
           loadDetail(url);
         });
+
+        // SAVE (PUT)
+        btnSave?.addEventListener('click', async () => {
+          if(!current.updateUrl) return;
+
+          const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+          const payload = {
+            name: (inName?.value || '').trim(),
+            location: (inLoc?.value || '').trim(),
+            esp_device_id: (inDev?.value || '').trim(),
+            nfc_uid: (inUid?.value || '').trim(),
+            status: inStatus?.value || 'idle',
+          };
+
+          try{
+            if(errEdit){ errEdit.classList.add('hidden'); errEdit.textContent=''; }
+            btnSave.disabled = true;
+            btnSave.textContent = 'Menyimpan...';
+
+            const res = await fetch(current.updateUrl, {
+              method: 'POST',
+              headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': token,
+              },
+              credentials: 'same-origin',
+              body: JSON.stringify({ ...payload, _method: 'PUT' })
+            });
+
+            const json = await res.json().catch(()=>null);
+            if(!res.ok || !json || !json.ok){
+              const msg = json?.message || `Gagal simpan (HTTP ${res.status})`;
+              throw new Error(msg);
+            }
+
+            // update view
+            if(elName) elName.textContent = payload.name || '-';
+            if(elLoc)  elLoc.textContent  = payload.location || '-';
+            if(elDev)  elDev.textContent  = payload.esp_device_id || '-';
+            if(elUid)  elUid.textContent  = payload.nfc_uid || '-';
+
+            if(elBadge){
+              const st = payload.status;
+              elBadge.textContent = String(st).replaceAll('_',' ').toUpperCase();
+              elBadge.className = `px-4 py-2 rounded-full text-sm font-bold ${badgeClass(st)}`;
+            }
+
+            setEditMode(false);
+
+            if(typeof window._andonRefresh === 'function') window._andonRefresh();
+
+          }catch(e){
+            if(errEdit){
+              errEdit.textContent = e.message || 'Gagal simpan.';
+              errEdit.classList.remove('hidden');
+            }
+          }finally{
+            btnSave.disabled = false;
+            btnSave.textContent = 'Simpan';
+          }
+        });
+
+        // CLOSE (AJAX)
+        btnClose?.addEventListener('click', async () => {
+          if(!current.closeUrl) return;
+
+          const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+          try{
+            btnClose.disabled = true;
+            btnClose.textContent = 'Closing...';
+
+            const res = await fetch(current.closeUrl, {
+              method: 'POST',
+              headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': token,
+              },
+              credentials: 'same-origin',
+            });
+
+            const json = await res.json().catch(()=>null);
+            if(!res.ok || !json || !json.ok){
+              const msg = json?.message || `Gagal CLOSE (HTTP ${res.status})`;
+              throw new Error(msg);
+            }
+
+            // update badge to CLOSED
+            if(elBadge){
+              elBadge.textContent = 'CLOSED';
+              elBadge.className = `px-4 py-2 rounded-full text-sm font-bold ${badgeClass('closed')}`;
+            }
+
+            current.canClose = false;
+            setCloseButton();
+
+            if(typeof window._andonRefresh === 'function') window._andonRefresh();
+
+          }catch(e){
+            alert(e.message || 'Gagal CLOSE');
+          }finally{
+            btnClose.disabled = false;
+            btnClose.textContent = 'CLOSE';
+          }
+        });
+
       })();
     </script>
 
-<script>
-(function(){
-  const modal = document.getElementById('machineDetailModal');
+    {{-- ===================== SCRIPTS: CREATE MODAL ===================== --}}
+    <script>
+      (function(){
+        const modal = document.getElementById('machineCreateModal');
+        const btnOpen = document.getElementById('btnOpenCreateMachine');
 
-  const elCode = document.getElementById('mdmCode');
-  const elName = document.getElementById('mdmName');
-  const elLoc  = document.getElementById('mdmLocation');
+        const inCode = document.getElementById('mcmCode');
+        const inName = document.getElementById('mcmName');
+        const inLoc  = document.getElementById('mcmLocation');
+        const inEsp  = document.getElementById('mcmEsp');
+        const inUid  = document.getElementById('mcmUid');
+        const inStatus = document.getElementById('mcmStatus');
 
-  const elBadge = document.getElementById('mdmStatusBadge');
-  const elDev   = document.getElementById('mdmDeviceId');
-  const elUid   = document.getElementById('mdmUid');
+        const btnSave = document.getElementById('mcmBtnSave');
+        const elErr = document.getElementById('mcmError');
 
-  const tbody   = document.getElementById('mdmAlarmTbody');
-  const closeForm = document.getElementById('mdmCloseForm');
+        const STORE_URL = "{{ route('admin.factory.machines.store') }}";
 
-  // edit controls
-  const btnEdit   = document.getElementById('mdmBtnEdit');
-  const btnCancel = document.getElementById('mdmBtnCancel');
-  const btnSave   = document.getElementById('mdmBtnSave');
-
-  const viewStatus = document.getElementById('mdmViewStatus');
-  const editStatus = document.getElementById('mdmEditStatus');
-  const editExtra  = document.getElementById('mdmEditExtra');
-  const errEdit    = document.getElementById('mdmEditError');
-
-  const inStatus   = document.getElementById('mdmStatusSelect');
-  const inDev      = document.getElementById('mdmDeviceIdInput');
-  const inUid      = document.getElementById('mdmUidInput');
-  const inName     = document.getElementById('mdmNameInput');
-  const inLoc      = document.getElementById('mdmLocationInput');
-
-  let current = { detailUrl: null, updateUrl: null, machineId: null };
-  let isEdit = false;
-
-  const badgeClass = (status) => {
-    switch(status){
-      case 'open': return 'bg-red-100 text-red-700';
-      case 'in_progress': return 'bg-amber-100 text-amber-800';
-      case 'closed': return 'bg-emerald-100 text-emerald-700';
-      default: return 'bg-slate-100 text-slate-700';
-    }
-  };
-
-  function setEditMode(v){
-    isEdit = !!v;
-
-    // buttons
-    btnEdit?.classList.toggle('hidden', isEdit);
-    btnCancel?.classList.toggle('hidden', !isEdit);
-    btnSave?.classList.toggle('hidden', !isEdit);
-
-    // switch view/edit fields
-    viewStatus?.classList.toggle('hidden', isEdit);
-    editStatus?.classList.toggle('hidden', !isEdit);
-
-    if(inDev) inDev.classList.toggle('hidden', !isEdit);
-    if(elDev) elDev.classList.toggle('hidden', isEdit);
-
-    if(inUid) inUid.classList.toggle('hidden', !isEdit);
-    if(elUid) elUid.classList.toggle('hidden', isEdit);
-
-    editExtra?.classList.toggle('hidden', !isEdit);
-
-    if(errEdit){
-      errEdit.classList.add('hidden');
-      errEdit.textContent = '';
-    }
-  }
-
-  function openModal(){
-    modal?.classList.remove('hidden');
-    modal?.setAttribute('aria-hidden','false');
-    document.body.classList.add('overflow-hidden');
-  }
-
-  function closeModal(){
-    modal?.classList.add('hidden');
-    modal?.setAttribute('aria-hidden','true');
-    document.body.classList.remove('overflow-hidden');
-    setEditMode(false);
-  }
-
-  document.querySelectorAll('[data-mdm-close]').forEach(el => {
-    el.addEventListener('click', closeModal);
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if(e.key === 'Escape') closeModal();
-  });
-
-  btnEdit?.addEventListener('click', () => setEditMode(true));
-  btnCancel?.addEventListener('click', () => setEditMode(false));
-
-  async function loadDetail(url){
-    current.detailUrl = url;
-    setEditMode(false);
-
-    if(!tbody) return;
-    tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">Loading...</td></tr>`;
-
-    try{
-      const res = await fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
-      if(!res.ok) throw new Error('bad response');
-      const json = await res.json();
-      if(!json.ok) throw new Error('not ok');
-
-      const m = json.machine || {};
-      const alarms = Array.isArray(json.alarms) ? json.alarms : [];
-
-      current.updateUrl = m.update_url || null;
-      current.machineId = m.id || null;
-
-      // header view
-      if(elCode) elCode.textContent = m.code ?? '-';
-      if(elName) elName.textContent = m.name ?? '-';
-      if(elLoc)  elLoc.textContent  = m.location ?? '-';
-
-      // view fields
-      if(elDev) elDev.textContent = m.esp_device_id ?? '-';
-      if(elUid) elUid.textContent = m.nfc_uid ?? '-';
-
-      // badge view
-      if(elBadge){
-        elBadge.textContent = m.status_label ?? '-';
-        elBadge.className = `px-4 py-2 rounded-full text-sm font-bold ${badgeClass(m.status)}`;
-      }
-
-      // fill edit inputs
-      if(inStatus) inStatus.value = m.status ?? 'idle';
-      if(inDev) inDev.value = m.esp_device_id ?? '';
-      if(inUid) inUid.value = m.nfc_uid ?? '';
-      if(inName) inName.value = m.name ?? '';
-      if(inLoc) inLoc.value = m.location ?? '';
-
-      // CLOSE button
-      if(closeForm){
-        if(m.can_close){
-          closeForm.classList.remove('hidden');
-          closeForm.setAttribute('action', m.close_url || '');
-        }else{
-          closeForm.classList.add('hidden');
-          closeForm.setAttribute('action', '');
+        function openModal(){
+          modal?.classList.remove('hidden');
+          modal?.setAttribute('aria-hidden','false');
+          document.body.classList.add('overflow-hidden');
         }
-      }
 
-      // alarms
-      if(alarms.length === 0){
-        tbody.innerHTML = `
-          <tr><td colspan="5" class="py-4 text-center text-slate-500">Belum ada riwayat alarm.</td></tr>
-        `;
-      }else{
-        tbody.innerHTML = alarms.map(a => `
-          <tr>
-            <td class="py-2">${a.opened_at ?? '-'}</td>
-            <td class="py-2 font-semibold">${a.status ?? '-'}</td>
-            <td class="py-2">${a.handled_by_role ?? '-'}</td>
-            <td class="py-2">${a.in_progress_at ?? '-'}</td>
-            <td class="py-2">${a.closed_at ?? '-'}</td>
-          </tr>
-        `).join('');
-      }
+        function closeModal(){
+          modal?.classList.add('hidden');
+          modal?.setAttribute('aria-hidden','true');
+          document.body.classList.remove('overflow-hidden');
+          if(elErr){ elErr.classList.add('hidden'); elErr.textContent=''; }
+        }
 
-      openModal();
-    }catch(e){
-      tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-rose-700">Gagal load detail.</td></tr>`;
-      openModal();
-    }
-  }
+        function resetForm(){
+          if(inCode) inCode.value = '';
+          if(inName) inName.value = '';
+          if(inLoc)  inLoc.value  = '';
+          if(inEsp)  inEsp.value  = '';
+          if(inUid)  inUid.value  = '';
+          if(inStatus) inStatus.value = 'idle';
+        }
 
-  // SAVE
-  btnSave?.addEventListener('click', async () => {
-    if(!current.updateUrl) return;
+        btnOpen?.addEventListener('click', () => {
+          resetForm();
+          openModal();
+          setTimeout(()=>inCode?.focus(), 50);
+        });
 
-    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-      || document.querySelector('input[name="_token"]')?.value
-      || '';
+        document.querySelectorAll('[data-mcm-close]').forEach(el => {
+          el.addEventListener('click', closeModal);
+        });
 
-    const payload = {
-      name: inName?.value || '',
-      location: inLoc?.value || '',
-      esp_device_id: inDev?.value || '',
-      nfc_uid: inUid?.value || '',
-      status: inStatus?.value || 'idle',
-    };
+        document.addEventListener('keydown', (e) => {
+          if(e.key === 'Escape' && !modal?.classList.contains('hidden')) closeModal();
+        });
 
-    try{
-      if(errEdit){ errEdit.classList.add('hidden'); errEdit.textContent=''; }
-      btnSave.disabled = true;
-      btnSave.textContent = 'Menyimpan...';
+        btnSave?.addEventListener('click', async () => {
+          const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
-      const res = await fetch(current.updateUrl, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': token,
-        },
-        credentials: 'same-origin',
-        body: JSON.stringify({ ...payload, _method: 'PUT' })
-      });
+          const payload = {
+            code: (inCode?.value || '').trim(),
+            name: (inName?.value || '').trim(),
+            location: (inLoc?.value || '').trim(),
+            esp_device_id: (inEsp?.value || '').trim(),
+            nfc_uid: (inUid?.value || '').trim(),
+            status: inStatus?.value || 'idle',
+          };
 
-      const json = await res.json().catch(()=>({ ok:false }));
-      if(!res.ok || !json.ok){
-        throw new Error(json.message || 'Gagal simpan.');
-      }
+          try{
+            if(elErr){ elErr.classList.add('hidden'); elErr.textContent=''; }
+            btnSave.disabled = true;
+            btnSave.textContent = 'Menyimpan...';
 
-      // update tampilan header + view
-      if(elName) elName.textContent = payload.name || '-';
-      if(elLoc)  elLoc.textContent  = payload.location || '-';
-      if(elDev)  elDev.textContent  = payload.esp_device_id || '-';
-      if(elUid)  elUid.textContent  = payload.nfc_uid || '-';
+            const res = await fetch(STORE_URL, {
+              method: 'POST',
+              headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': token,
+              },
+              credentials: 'same-origin',
+              body: JSON.stringify(payload)
+            });
 
-      if(elBadge){
-        const st = payload.status;
-        elBadge.textContent = String(st).replaceAll('_',' ').toUpperCase();
-        elBadge.className = `px-4 py-2 rounded-full text-sm font-bold ${badgeClass(st)}`;
-      }
+            const json = await res.json().catch(()=>null);
 
-      setEditMode(false);
+            if(!res.ok || !json || !json.ok){
+              const msg =
+                json?.message ||
+                (json?.errors ? Object.values(json.errors).flat().join(' • ') : null) ||
+                `Gagal simpan (HTTP ${res.status})`;
+              throw new Error(msg);
+            }
 
-      // refresh list/stats dashboard
-      if(typeof window._andonRefresh === 'function') window._andonRefresh();
+            closeModal();
 
-    }catch(e){
-      if(errEdit){
-        errEdit.textContent = e.message || 'Gagal simpan.';
-        errEdit.classList.remove('hidden');
-      }
-    }finally{
-      btnSave.disabled = false;
-      btnSave.textContent = 'Simpan';
-    }
-  });
+            if(typeof window._andonRefresh === 'function') window._andonRefresh();
 
-  // klik card => buka modal
-  document.addEventListener('click', (e) => {
-    const card = e.target.closest('.machine-card');
-    if(!card) return;
-
-    // kalau klik button/form di card, jangan buka detail (kecuali kamu mau)
-    if(e.target.closest('button, a, form, input, select, textarea')) return;
-
-    const url = card.getAttribute('data-detail-url');
-    if(!url) return;
-
-    e.preventDefault();
-    loadDetail(url);
-  });
-
-})();
-</script>
-
-<script>
-(function(){
-  const modal = document.getElementById('machineCreateModal');
-  const btnOpen = document.getElementById('btnOpenCreateMachine');
-
-  const inCode = document.getElementById('mcmCode');
-  const inName = document.getElementById('mcmName');
-  const inLoc  = document.getElementById('mcmLocation');
-  const inEsp  = document.getElementById('mcmEsp');
-  const inUid  = document.getElementById('mcmUid');
-  const inStatus = document.getElementById('mcmStatus');
-
-  const btnSave = document.getElementById('mcmBtnSave');
-  const elErr = document.getElementById('mcmError');
-
-  const STORE_URL = "{{ route('admin.factory.machines.store') }}";
-
-  function openModal(){
-    modal?.classList.remove('hidden');
-    modal?.setAttribute('aria-hidden','false');
-    document.body.classList.add('overflow-hidden');
-  }
-
-  function closeModal(){
-    modal?.classList.add('hidden');
-    modal?.setAttribute('aria-hidden','true');
-    document.body.classList.remove('overflow-hidden');
-    if(elErr){ elErr.classList.add('hidden'); elErr.textContent=''; }
-  }
-
-  function resetForm(){
-    if(inCode) inCode.value = '';
-    if(inName) inName.value = '';
-    if(inLoc)  inLoc.value  = '';
-    if(inEsp)  inEsp.value  = '';
-    if(inUid)  inUid.value  = '';
-    if(inStatus) inStatus.value = 'idle';
-  }
-
-  btnOpen?.addEventListener('click', () => {
-    resetForm();
-    openModal();
-    setTimeout(()=>inCode?.focus(), 50);
-  });
-
-  document.querySelectorAll('[data-mcm-close]').forEach(el => {
-    el.addEventListener('click', closeModal);
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if(e.key === 'Escape' && !modal?.classList.contains('hidden')) closeModal();
-  });
-
-  btnSave?.addEventListener('click', async () => {
-    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-
-    const payload = {
-      code: inCode?.value?.trim() || '',
-      name: inName?.value?.trim() || '',
-      location: inLoc?.value?.trim() || '',
-      esp_device_id: inEsp?.value?.trim() || '',
-      nfc_uid: inUid?.value?.trim() || '',
-      status: inStatus?.value || 'idle',
-    };
-
-    try{
-      if(elErr){ elErr.classList.add('hidden'); elErr.textContent=''; }
-      btnSave.disabled = true;
-      btnSave.textContent = 'Menyimpan...';
-
-      const res = await fetch(STORE_URL, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': token,
-        },
-        credentials: 'same-origin',
-        body: JSON.stringify(payload)
-      });
-
-      const json = await res.json().catch(()=>({ ok:false }));
-
-      if(!res.ok || !json.ok){
-        // kalau validasi, Laravel biasanya balikin errors
-        const msg =
-          json.message ||
-          (json.errors ? Object.values(json.errors).flat().join(' • ') : null) ||
-          'Gagal simpan.';
-        throw new Error(msg);
-      }
-
-      closeModal();
-
-      // refresh list/stats dashboard
-      if(typeof window._andonRefresh === 'function') window._andonRefresh();
-
-    }catch(e){
-      if(elErr){
-        elErr.textContent = e.message || 'Gagal simpan.';
-        elErr.classList.remove('hidden');
-      }
-    }finally{
-      btnSave.disabled = false;
-      btnSave.textContent = 'Simpan';
-    }
-  });
-})();
-</script>
-
-
+          }catch(e){
+            if(elErr){
+              elErr.textContent = e.message || 'Gagal simpan.';
+              elErr.classList.remove('hidden');
+            }
+          }finally{
+            btnSave.disabled = false;
+            btnSave.textContent = 'Simpan';
+          }
+        });
+      })();
+    </script>
 
   </div>
 </x-app-layout>
