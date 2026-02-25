@@ -70,6 +70,8 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/laporan-harian/{report}', [LaporanHarianController::class, 'update'])->name('laporan-harian.update');
         Route::get('/laporan-harian/{report}/print', [LaporanHarianController::class, 'print'])->name('laporan-harian.print');
         Route::get('/laporan-harian/{report}/export', [LaporanHarianController::class, 'export'])->name('laporan-harian.export');
+        Route::delete('/laporan-harian/{report}', [LaporanHarianController::class, 'destroy'])
+          ->name('laporan-harian.destroy');
 
         Route::get('/troubleshooting', [TroubleshootingController::class, 'index'])->name('troubleshooting.index');
         Route::get('/troubleshooting/create', [TroubleshootingController::class, 'create'])->name('troubleshooting.create');
@@ -79,6 +81,8 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/troubleshooting/{log}', [TroubleshootingController::class, 'update'])->name('troubleshooting.update');
         Route::get('/troubleshooting/{log}/print', [TroubleshootingController::class, 'print'])->name('troubleshooting.print');
         Route::get('/troubleshooting/{log}/json', [TroubleshootingController::class, 'showJson'])->name('troubleshooting.json');
+        Route::delete('/troubleshooting/{log}', [TroubleshootingController::class, 'destroy'])
+            ->name('troubleshooting.destroy');
     });
 
 
@@ -93,6 +97,8 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/laporan-perbaikan-harian/{log}', [PerbaikanHarianController::class, 'update'])->name('perbaikan-harian.update');
         Route::get('/laporan-perbaikan-harian/{log}/print', [PerbaikanHarianController::class, 'print'])->name('perbaikan-harian.print');
         Route::get('/laporan-perbaikan-harian/{log}/json', [PerbaikanHarianController::class, 'showJson'])->name('perbaikan-harian.json');
+        Route::delete('/laporan-perbaikan-harian/{log}', [PerbaikanHarianController::class, 'destroy'])
+            ->name('perbaikan-harian.destroy');
 
         Route::get('/laporan-suhu', [SuhuMesinController::class, 'index'])->name('suhu.index');
         Route::get('/laporan-suhu/create', [SuhuMesinController::class, 'create'])->name('suhu.create');

@@ -1,4 +1,3 @@
-
 <x-app-layout>
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
 
@@ -140,7 +139,22 @@
         </table>
       </div>
     </div>
+    {{-- ================= DELETE BUTTON ================= --}}
+    <div class="flex justify-between items-center pt-4 border-t border-slate-200">
+  
+        <form action="{{ route('teknisi.laporan-harian.destroy', $report) }}" method="POST"
+              onsubmit="return confirm('Yakin hapus laporan ini?')">
+          @csrf
+          @method('DELETE')
 
+          <button type="submit"
+            class="rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-4 py-2 text-sm font-semibold hover:bg-rose-100">
+            Delete
+          </button>
+        </form>
+
+      <div></div> {{-- biar spacing kanan kosong --}}
+    </div>
   </div>
 </x-app-layout>
 

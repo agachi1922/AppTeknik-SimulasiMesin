@@ -118,66 +118,54 @@
           </tr>
         </thead>
 
-        <tbody class="divide-y divide-slate-100">
+        <tbody id="repairTbody" class="divide-y divide-slate-100">
           @forelse($logs as $l)
-            <tr class="hover:bg-slate-50">
-              <td class="px-5 py-3 font-semibold">
+            <tr data-row-id="{{ $l->id }}" class="hover:bg-slate-50">
+              <td data-col="tanggal" class="px-5 py-3 font-semibold">
                 {{ $l->tanggal?->format('d/m/Y') }}
               </td>
 
-              <td class="px-5 py-3">
+              <td data-col="mesin" class="px-5 py-3">
                 {{ $l->mesin?->kode ?? '-' }}
               </td>
 
-              <td class="px-5 py-3 text-slate-700">
+              <td data-col="permasalahan" class="px-5 py-3 text-slate-700">
                 {{ \Illuminate\Support\Str::limit($l->permasalahan, 70) }}
               </td>
 
-              <td class="px-5 py-3">
+              <td data-col="pic" class="px-5 py-3">
                 {{ $l->pic ?? '-' }}
               </td>
 
-              <td class="px-5 py-3">
+              <td data-col="breakdown" class="px-5 py-3">
                 @if($l->is_breakdown)
-                  <span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200">
-                    YA
-                  </span>
+                  <span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200">YA</span>
                 @else
-                  <span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200">
-                    TIDAK
-                  </span>
+                  <span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200">TIDAK</span>
                 @endif
               </td>
 
-              <td class="px-5 py-3">
+              <td data-col="downtime" class="px-5 py-3">
                 {{ $l->downtime_minutes !== null ? ($l->downtime_minutes.' menit') : '-' }}
               </td>
 
-              {{-- ✅ Waktu input / update --}}
-                <td class="px-5 py-3">
-                  <div class="text-xs font-semibold text-slate-800">
-                    {{ optional($l->updated_at ?? $l->created_at)
-                        ->timezone('Asia/Jakarta')
-                        ->format('d/m/y H:i') }}
-                  </div>
-                </td>
+              <td data-col="waktu" class="px-5 py-3">
+                <div class="text-xs font-semibold text-slate-800">
+                  {{ optional($l->updated_at ?? $l->created_at)->timezone('Asia/Jakarta')->format('d/m/y H:i') }}
+                </div>
+              </td>
 
               <td class="px-5 py-3 text-right">
                 <button
                   type="button"
                   @click="openDetail({{ $l->id }})"
-                  class="inline-flex items-center gap-2 rounded-xl border border-slate-200
-                         bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
+                  class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
                   Detail
                 </button>
               </td>
             </tr>
           @empty
-            <tr>
-              <td colspan="8" class="px-5 py-10 text-center text-slate-500">
-                Belum ada data.
-              </td>
-            </tr>
+            <tr><td colspan="8" class="px-5 py-10 text-center text-slate-500">Belum ada data.</td></tr>
           @endforelse
         </tbody>
       </table>
@@ -257,23 +245,28 @@
                   </div>
                 </div>
 
-                <div class="flex justify-end gap-2">
+                <div class="flex items-center justify-between gap-2">
                   <button
                     type="button"
-                    @click="mode='edit'"
-                    class="rounded-xl bg-slate-900 text-white px-5 py-2 text-sm font-semibold hover:bg-slate-800"
+                    @click="deleteLog()"
+                    class="rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-5 py-2 text-sm font-semibold hover:bg-rose-100"
                   >
-                    Edit
+                    Delete
                   </button>
 
-                  <a
-                    :href="printUrl"
-                    target="_blank"
-                    class="rounded-xl border border-slate-200 bg-white px-5 py-2 text-sm font-semibold hover:bg-slate-50"
-                  >
-                    Print
-                  </a>
+                  <div class="flex justify-end gap-2">
+                    <button type="button" @click="mode='edit'"
+                      class="rounded-xl bg-slate-900 text-white px-5 py-2 text-sm font-semibold hover:bg-slate-800">
+                      Edit
+                    </button>
+
+                    <a :href="printUrl" target="_blank"
+                      class="rounded-xl border border-slate-200 bg-white px-5 py-2 text-sm font-semibold hover:bg-slate-50">
+                      Print
+                    </a>
+                  </div>
                 </div>
+
               </div>
             </template>
 
@@ -459,198 +452,418 @@
 
   </div>
 
-<script>
-function repairModal() {
-  return {
-    /* ================= STATE ================= */
-    open: false,
-    createOpen: false,
-    mode: 'view', // view | edit
-    id: null,
-    meta: '',
-    printUrl: null,
+    <script>
+    function repairModal() {
+      const csrf = () => document.querySelector('meta[name=csrf-token]')?.content || '';
 
-    /* ================= FORM (DETAIL / EDIT) ================= */
-    form: {
-      tanggal: '',
-      mesin_id: '',
-      pic: '',
-      sparepart: '',
-      permasalahan: '',
-      perbaikan: '',
-      is_breakdown: false,
-      downtime_start: null,
-      downtime_end: null,
-      downtime_minutes: null,
-    },
+      const toYMD = (d) => {
+        try {
+          if (typeof d === 'string') return d.slice(0, 10);
+          return new Date(d).toISOString().slice(0, 10);
+        } catch (e) { return ''; }
+      };
 
-    /* ================= FORM CREATE ================= */
-    createForm: {
-      tanggal: new Date().toISOString().slice(0, 10),
-      mesin_id: '',
-      pic: '',
-      sparepart: '',
-      permasalahan: '',
-      perbaikan: '',
-      is_breakdown: false,
-      downtime_start: null,
-      downtime_end: null,
-      downtime_minutes: null,
-    },
+      const ymdToDMY = (ymd) => {
+        if (!ymd) return '-';
+        const s = String(ymd).slice(0, 10);
+        const p = s.split('-');
+        if (p.length !== 3) return '-';
+        return `${p[2]}/${p[1]}/${p[0]}`;
+      };
 
-    /* ================= TOAST ================= */
-    toast: {
-      show: false,
-      message: '',
-      type: 'success',
-      timer: null
-    },
+      const limitText = (t, n = 70) => {
+        const s = String(t || '');
+        return s.length > n ? s.slice(0, n) + '…' : s;
+      };
 
-    notify(message, type = 'success') {
-      this.toast.type = type
-      this.toast.message = message
-      this.toast.show = true
+      const escapeHtml = (s) => {
+        return String(s ?? '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#039;');
+      };
 
-      if (this.toast.timer) clearTimeout(this.toast.timer)
-      this.toast.timer = setTimeout(() => {
-        this.toast.show = false
-      }, 3000)
-    },
+      const badgeBreakdownHtml = (isBreakdown) => {
+        if (isBreakdown) {
+          return `<span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200">YA</span>`;
+        }
+        return `<span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200">TIDAK</span>`;
+      };
 
-    /* ================= OPEN DETAIL ================= */
-    openDetail(id) {
-      fetch(`/maintenance/laporan-perbaikan-harian/${id}/json`)
-        .then(r => {
-          if (!r.ok) throw new Error('Fetch error')
-          return r.json()
-        })
-        .then(d => {
-          this.id = id
-          this.printUrl = `/maintenance/laporan-perbaikan-harian/${id}/print`
+      const nowWaktuView = () => {
+        // tampil "d/m/y H:i" sederhana (tanpa detik)
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2,'0');
+        const dd = pad(d.getDate());
+        const mm = pad(d.getMonth()+1);
+        const yy = String(d.getFullYear()).slice(-2);
+        const HH = pad(d.getHours());
+        const ii = pad(d.getMinutes());
+        return `${dd}/${mm}/${yy} ${HH}:${ii}`;
+      };
 
-          const mesinKode = (d.mesin && typeof d.mesin === 'object')
-            ? (d.mesin.kode ?? '-')
-            : '-'
+      return {
+        /* ================= STATE ================= */
+        open: false,
+        createOpen: false,
+        mode: 'view', // view | edit
+        id: null,
+        meta: '',
+        printUrl: null,
 
-          this.form = {
-            tanggal: (d.tanggal ?? '').toString().slice(0, 10),
-            mesin_id: (d.mesin_id ?? '') + '',
-            pic: d.pic ?? '',
-            sparepart: d.sparepart ?? '',
-            permasalahan: d.permasalahan ?? '',
-            perbaikan: d.perbaikan ?? '',
-            is_breakdown: !!d.is_breakdown,
-            downtime_start: d.downtime_start ?? null,
-            downtime_end: d.downtime_end ?? null,
-            downtime_minutes: d.downtime_minutes ?? null,
+        mesinKode: '-',
+
+        /* ================= FORM (DETAIL / EDIT) ================= */
+        form: {
+          tanggal: '',
+          mesin_id: '',
+          pic: '',
+          sparepart: '',
+          permasalahan: '',
+          perbaikan: '',
+          is_breakdown: false,
+          downtime_start: null,
+          downtime_end: null,
+          downtime_minutes: null,
+        },
+
+        /* ================= FORM CREATE ================= */
+        createForm: {
+          tanggal: toYMD(new Date()),
+          mesin_id: '',
+          pic: '',
+          sparepart: '',
+          permasalahan: '',
+          perbaikan: '',
+          is_breakdown: false,
+          downtime_start: null,
+          downtime_end: null,
+          downtime_minutes: null,
+        },
+
+        /* ================= TOAST ================= */
+        toast: {
+          show: false,
+          message: '',
+          type: 'success',
+          timer: null
+        },
+
+        notify(message, type = 'success', duration = 3000) {
+          this.toast.type = type;
+          this.toast.message = message;
+          this.toast.show = true;
+
+          if (this.toast.timer) clearTimeout(this.toast.timer);
+          this.toast.timer = setTimeout(() => {
+            this.toast.show = false;
+          }, duration);
+        },
+
+        /* ================= HELPERS UI PATCH ================= */
+        getMesinLabelFromSelect(mesinId) {
+          try {
+            const allSelects = document.querySelectorAll('select');
+            for (const sel of allSelects) {
+              const opt = sel.querySelector(`option[value="${mesinId}"]`);
+              if (opt) return (opt.textContent || '').trim() || '-';
+            }
+          } catch (e) {}
+          return '-';
+        },
+
+        patchRowUI(id, payload) {
+          if (!id) return;
+          const tr = document.querySelector(`[data-row-id="${id}"]`);
+          if (!tr) return;
+
+          const colTanggal = tr.querySelector('[data-col="tanggal"]');
+          const colMesin = tr.querySelector('[data-col="mesin"]');
+          const colPerm = tr.querySelector('[data-col="permasalahan"]');
+          const colPic = tr.querySelector('[data-col="pic"]');
+          const colBreak = tr.querySelector('[data-col="breakdown"]');
+          const colDown = tr.querySelector('[data-col="downtime"]');
+          const colWaktu = tr.querySelector('[data-col="waktu"]');
+
+          if (colTanggal) colTanggal.textContent = ymdToDMY(toYMD(payload.tanggal));
+          if (colMesin && payload.mesin_label) colMesin.textContent = payload.mesin_label;
+
+          if (colPerm) colPerm.textContent = limitText(payload.permasalahan || '', 70);
+          if (colPic) colPic.textContent = (payload.pic || '').trim() ? payload.pic.trim() : '-';
+
+          if (colBreak) colBreak.innerHTML = badgeBreakdownHtml(!!payload.is_breakdown);
+
+          if (colDown) {
+            colDown.textContent = payload.downtime_minutes !== null && payload.downtime_minutes !== ''
+              ? `${payload.downtime_minutes} menit`
+              : '-';
           }
 
-          this.meta = `${this.form.tanggal} • Mesin: ${mesinKode}`
-          this.mode = 'view'
-          this.open = true
-        })
-        .catch(() => this.notify('Gagal memuat detail perbaikan.', 'error'))
-    },
-
-    /* ================= OPEN CREATE ================= */
-    openCreate() {
-      this.createForm = {
-        tanggal: new Date().toISOString().slice(0, 10),
-        mesin_id: '',
-        pic: '',
-        sparepart: '',
-        permasalahan: '',
-        perbaikan: '',
-        is_breakdown: false,
-        downtime_start: null,
-        downtime_end: null,
-        downtime_minutes: null,
-      }
-      this.createOpen = true
-    },
-
-    closeCreate() {
-      this.createOpen = false
-    },
-
-    /* ================= CLOSE DETAIL ================= */
-    close() {
-      this.open = false
-      this.mode = 'view'
-      this.id = null
-      this.meta = ''
-      this.printUrl = null
-    },
-
-    /* ================= DOWNTIME CALC ================= */
-    calcDowntime(form = 'edit') {
-      const f = form === 'create' ? this.createForm : this.form
-
-      if (!f.downtime_start || !f.downtime_end) {
-        f.downtime_minutes = null
-        return
-      }
-
-      const s = new Date(f.downtime_start)
-      const e = new Date(f.downtime_end)
-
-      f.downtime_minutes = e > s ? Math.round((e - s) / 60000) : null
-    },
-
-    /* ================= SUBMIT UPDATE ================= */
-    submit() {
-      fetch(`/maintenance/laporan-perbaikan-harian/${this.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
-          'Accept': 'application/json',
+          if (colWaktu) {
+            colWaktu.innerHTML = `<div class="text-xs font-semibold text-slate-800">${escapeHtml(payload.waktu_view || nowWaktuView())}</div>`;
+          }
         },
-        body: JSON.stringify(this.form)
-      })
-      .then(async r => {
-        if (r.status === 422) {
-          const j = await r.json()
-          const first = Object.values(j.errors || {})[0]?.[0] || 'Validasi gagal'
-          this.notify(first, 'error')
-          return
-        }
-        if (!r.ok) throw new Error(await r.text())
 
-        this.close()
-        this.notify('Perbaikan harian berhasil diperbarui.', 'success')
-        setTimeout(() => location.reload(), 2000)
-      })
-      .catch(() => this.notify('Update gagal. Cek route / server.', 'error'))
-    },
+        prependRowUI(row) {
+          const tbody = document.getElementById('repairTbody');
+          if (!tbody || !row?.id) return;
 
-    /* ================= SUBMIT CREATE ================= */
-    submitCreate() {
-      fetch(`/maintenance/laporan-perbaikan-harian`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
-          'Accept': 'application/json',
+          if (document.querySelector(`[data-row-id="${row.id}"]`)) return;
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50';
+          tr.setAttribute('data-row-id', row.id);
+
+          const mesinLabel = row.mesin_label || '-';
+          const waktuView = row.waktu_view || nowWaktuView();
+
+          tr.innerHTML = `
+            <td data-col="tanggal" class="px-5 py-3 font-semibold">${escapeHtml(ymdToDMY(row.tanggal))}</td>
+            <td data-col="mesin" class="px-5 py-3">${escapeHtml(mesinLabel)}</td>
+            <td data-col="permasalahan" class="px-5 py-3 text-slate-700">${escapeHtml(limitText(row.permasalahan || '', 70))}</td>
+            <td data-col="pic" class="px-5 py-3">${escapeHtml((row.pic || '').trim() || '-')}</td>
+            <td data-col="breakdown" class="px-5 py-3">${badgeBreakdownHtml(!!row.is_breakdown)}</td>
+            <td data-col="downtime" class="px-5 py-3">${row.downtime_minutes !== null && row.downtime_minutes !== '' ? escapeHtml(row.downtime_minutes + ' menit') : '-'}</td>
+            <td data-col="waktu" class="px-5 py-3"><div class="text-xs font-semibold text-slate-800">${escapeHtml(waktuView)}</div></td>
+            <td class="px-5 py-3 text-right">
+              <button type="button"
+                class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
+                Detail
+              </button>
+            </td>
+          `;
+
+          tr.querySelector('button')?.addEventListener('click', () => this.openDetail(row.id));
+          tbody.prepend(tr);
         },
-        body: JSON.stringify(this.createForm)
-      })
-      .then(async r => {
-        if (r.status === 422) {
-          const j = await r.json()
-          const first = Object.values(j.errors || {})[0]?.[0] || 'Validasi gagal'
-          this.notify(first, 'error')
-          return
-        }
-        if (!r.ok) throw new Error(await r.text())
 
-        this.closeCreate()
-        this.notify('Perbaikan harian berhasil ditambahkan.', 'success')
-        setTimeout(() => location.reload(), 2000)
-      })
-      .catch(() => this.notify('Gagal menyimpan data.', 'error'))
+        removeRowUI(id) {
+          const tr = document.querySelector(`[data-row-id="${id}"]`);
+          if (tr) tr.remove();
+        },
+
+        /* ================= DOWNTIME CALC ================= */
+        calcDowntime(which = 'edit') {
+          const f = which === 'create' ? this.createForm : this.form;
+
+          if (!f.downtime_start || !f.downtime_end) {
+            f.downtime_minutes = null;
+            return;
+          }
+
+          const s = new Date(f.downtime_start);
+          const e = new Date(f.downtime_end);
+
+          f.downtime_minutes = e > s ? Math.round((e - s) / 60000) : null;
+        },
+
+        /* ================= OPEN DETAIL ================= */
+        async openDetail(id) {
+          try {
+            const res = await fetch(`/maintenance/laporan-perbaikan-harian/${id}/json`, {
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!res.ok) throw new Error('Fetch error');
+
+            const d = await res.json();
+
+            this.id = id;
+            this.printUrl = `/maintenance/laporan-perbaikan-harian/${id}/print`;
+
+            const mesinKode = (d.mesin && typeof d.mesin === 'object')
+              ? (d.mesin.kode ?? '-')
+              : '-';
+            this.mesinKode = mesinKode;
+
+            this.form = {
+              tanggal: toYMD(d.tanggal ?? ''),
+              mesin_id: (d.mesin_id ?? '') + '',
+              pic: d.pic ?? '',
+              sparepart: d.sparepart ?? '',
+              permasalahan: d.permasalahan ?? '',
+              perbaikan: d.perbaikan ?? '',
+              is_breakdown: !!d.is_breakdown,
+              downtime_start: d.downtime_start ?? null,
+              downtime_end: d.downtime_end ?? null,
+              downtime_minutes: d.downtime_minutes ?? null,
+            };
+
+            this.meta = `${this.form.tanggal || '-'} • Mesin: ${this.mesinKode || '-'}`;
+            this.mode = 'view';
+            this.open = true;
+
+          } catch (e) {
+            this.notify('Gagal memuat detail perbaikan.', 'error');
+          }
+        },
+
+        /* ================= OPEN CREATE ================= */
+        openCreate() {
+          this.createForm = {
+            tanggal: toYMD(new Date()),
+            mesin_id: '',
+            pic: '',
+            sparepart: '',
+            permasalahan: '',
+            perbaikan: '',
+            is_breakdown: false,
+            downtime_start: null,
+            downtime_end: null,
+            downtime_minutes: null,
+          };
+          this.createOpen = true;
+        },
+
+        closeCreate() {
+          this.createOpen = false;
+        },
+
+        /* ================= CLOSE DETAIL ================= */
+        close() {
+          this.open = false;
+          this.mode = 'view';
+          this.id = null;
+          this.meta = '';
+          this.printUrl = null;
+          this.mesinKode = '-';
+        },
+
+        /* ================= SUBMIT UPDATE (NO RELOAD) ================= */
+        async submit() {
+          if (!this.id) return;
+
+          try {
+            const res = await fetch(`/maintenance/laporan-perbaikan-harian/${this.id}`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrf(),
+                'Accept': 'application/json',
+              },
+              body: JSON.stringify(this.form)
+            });
+
+            const json = await res.json().catch(() => null);
+
+            if (res.status === 422) {
+              const first = Object.values(json?.errors || {})[0]?.[0] || 'Validasi gagal';
+              this.notify(first, 'error');
+              return;
+            }
+
+            if (!res.ok || !json?.ok) {
+              throw new Error(json?.message || `Update gagal (HTTP ${res.status})`);
+            }
+
+            // patch row tabel
+            const mesinLabel = this.getMesinLabelFromSelect(this.form.mesin_id);
+            this.patchRowUI(this.id, {
+              ...this.form,
+              mesin_label: mesinLabel,
+              waktu_view: json?.waktu_view || nowWaktuView(),
+            });
+
+            // tutup modal
+            this.close();
+
+            this.notify('Perbaikan harian berhasil diperbarui.', 'success');
+
+          } catch (e) {
+            this.notify(e.message || 'Update gagal. Cek route / server.', 'error');
+          }
+        },
+
+        /* ================= SUBMIT CREATE (NO RELOAD) ================= */
+        async submitCreate() {
+          try {
+            // hitung downtime create kalau user isi
+            this.calcDowntime('create');
+
+            const res = await fetch(`/maintenance/laporan-perbaikan-harian`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrf(),
+                'Accept': 'application/json',
+              },
+              body: JSON.stringify(this.createForm)
+            });
+
+            const json = await res.json().catch(() => null);
+
+            if (res.status === 422) {
+              const first = Object.values(json?.errors || {})[0]?.[0] || 'Validasi gagal';
+              this.notify(first, 'error');
+              return;
+            }
+
+            if (!res.ok || !json?.ok) {
+              throw new Error(json?.message || `Gagal simpan (HTTP ${res.status})`);
+            }
+
+            // tambah row baru
+            // disarankan backend kirim json.data: {id,tanggal,permasalahan,pic,is_breakdown,downtime_minutes,mesin_label,waktu_view}
+            const mesinLabel = this.getMesinLabelFromSelect(this.createForm.mesin_id);
+            const row = json?.data || {
+              id: json?.id,
+              tanggal: this.createForm.tanggal,
+              mesin_label: mesinLabel,
+              permasalahan: this.createForm.permasalahan,
+              pic: this.createForm.pic,
+              is_breakdown: this.createForm.is_breakdown,
+              downtime_minutes: this.createForm.downtime_minutes,
+              waktu_view: nowWaktuView(),
+            };
+
+            // pastikan minimal ada id
+            if (row?.id) {
+              if (!row.mesin_label) row.mesin_label = mesinLabel;
+              if (!row.waktu_view) row.waktu_view = nowWaktuView();
+              this.prependRowUI(row);
+            }
+
+            this.closeCreate();
+            this.notify('Perbaikan harian berhasil ditambahkan.', 'success');
+
+          } catch (e) {
+            this.notify(e.message || 'Gagal menyimpan data.', 'error');
+          }
+        },
+
+        /* ================= DELETE (NO RELOAD) ================= */
+        async deleteLog() {
+          if (!this.id) return;
+          if (!confirm('Yakin mau hapus data perbaikan harian ini?')) return;
+
+          try {
+            const res = await fetch(`/maintenance/laporan-perbaikan-harian/${this.id}`, {
+              method: 'DELETE',
+              headers: {
+                'X-CSRF-TOKEN': csrf(),
+                'Accept': 'application/json',
+              },
+            });
+
+            const json = await res.json().catch(() => null);
+
+            if (!res.ok || !json?.ok) {
+              throw new Error(json?.message || `Gagal hapus (HTTP ${res.status})`);
+            }
+
+            const deletedId = this.id;
+            this.close();
+            this.removeRowUI(deletedId);
+
+            this.notify('Data perbaikan harian berhasil dihapus.', 'success');
+
+          } catch (e) {
+            this.notify(e.message || 'Delete gagal. Cek route / server.', 'error');
+          }
+        },
+      };
     }
-  }
-}
-</script>
+    </script>
+
 </x-app-layout>

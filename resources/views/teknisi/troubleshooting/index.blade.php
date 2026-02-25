@@ -108,38 +108,18 @@
           </tr>
         </thead>
 
-        <tbody class="divide-y divide-slate-100">
+         <tbody id="logsTbody" class="divide-y divide-slate-100">
           @forelse($logs as $l)
-            <tr class="hover:bg-slate-50">
-              <td class="px-5 py-3 font-semibold">
-                {{ $l->tanggal?->format('d/m/Y') }}
+            <tr data-row-id="{{ $l->id }}" class="hover:bg-slate-50">
+              <td data-col="tanggal" class="px-5 py-3 font-semibold">{{ $l->tanggal?->format('d/m/Y') }}</td>
+              <td data-col="mesin" class="px-5 py-3">{{ $l->mesin?->kode ?? '-' }}</td>
+              <td data-col="permasalahan" class="px-5 py-3 text-slate-700">{{ \Illuminate\Support\Str::limit($l->permasalahan, 70) }}</td>
+              <td data-col="pic" class="px-5 py-3">{{ $l->pic ?? '-' }}</td>
+              <td data-col="created_at" class="px-5 py-3 whitespace-nowrap text-xs font-semibold text-slate-800">
+                {{ optional($l->created_at)->timezone('Asia/Jakarta')->format('d/m/y H:i') }}
               </td>
-
-              <td class="px-5 py-3">
-                {{ $l->mesin?->kode ?? '-' }}
-              </td>
-
-              <td class="px-5 py-3 text-slate-700">
-                {{ \Illuminate\Support\Str::limit($l->permasalahan, 70) }}
-              </td>
-
-              <td class="px-5 py-3">
-                {{ $l->pic ?? '-' }}
-              </td>
-
-              {{-- WAKTU INPUT --}}
-              <td class="px-5 py-3 whitespace-nowrap text-xs font-semibold text-slate-800">
-                {{ optional($l->created_at)
-                    ->timezone('Asia/Jakarta')
-                    ->format('d/m/y H:i') }}
-              </td>
-
               <td class="px-5 py-3 text-right">
-                <button
-                  type="button"
-                  @click="openDetail({{ $l->id }})"
-                  class="inline-flex items-center gap-2 rounded-xl border border-slate-200
-                         bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
+                <button type="button" @click="openDetail({{ $l->id }})" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
                   Detail
                 </button>
               </td>
@@ -216,21 +196,34 @@
                        x-text="form.perbaikan || '-'"></div>
                 </div>
 
-                <div class="flex justify-end gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  {{-- LEFT: DELETE --}}
                   <button
-                    @click="mode='edit'"
-                    class="rounded-xl bg-slate-900 text-white px-5 py-2 text-sm font-semibold hover:bg-slate-800"
+                    type="button"
+                    @click="deleteLog()"
+                    class="rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-5 py-2 text-sm font-semibold hover:bg-rose-100"
                   >
-                    Edit
+                    Delete
                   </button>
 
-                  <a
-                    :href="printUrl"
-                    target="_blank"
-                    class="rounded-xl border border-slate-200 bg-white px-5 py-2 text-sm font-semibold hover:bg-slate-50"
-                  >
-                    Print
-                  </a>
+                  {{-- RIGHT: EDIT + PRINT --}}
+                  <div class="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      @click="mode='edit'"
+                      class="rounded-xl bg-slate-900 text-white px-5 py-2 text-sm font-semibold hover:bg-slate-800"
+                    >
+                      Edit
+                    </button>
+
+                    <a
+                      :href="printUrl"
+                      target="_blank"
+                      class="rounded-xl border border-slate-200 bg-white px-5 py-2 text-sm font-semibold hover:bg-slate-50"
+                    >
+                      Print
+                    </a>
+                  </div>
                 </div>
               </div>
             </template>
@@ -407,6 +400,33 @@
 
 <script>
   function troubleshootModal() {
+    const csrf = () => document.querySelector('meta[name=csrf-token]')?.content || ''
+
+    const toYMD = (d) => {
+      try {
+        // d bisa "2026-02-25" atau Date
+        if (typeof d === 'string') return d.slice(0, 10)
+        return new Date(d).toISOString().slice(0, 10)
+      } catch (e) {
+        return ''
+      }
+    }
+
+    const ymdToDMY = (ymd) => {
+      // "YYYY-MM-DD" -> "dd/mm/yyyy"
+      if (!ymd) return '-'
+      const s = String(ymd).slice(0, 10)
+      const parts = s.split('-')
+      if (parts.length !== 3) return '-'
+      const [Y, M, D] = parts
+      return `${D}/${M}/${Y}`
+    }
+
+    const limitText = (t, n = 70) => {
+      const s = String(t || '')
+      return s.length > n ? s.slice(0, n) + '…' : s
+    }
+
     return {
       /* ================= STATE ================= */
       open: false,
@@ -414,12 +434,10 @@
       id: null,
       meta: '',
       printUrl: null,
-      form: {},
 
-      /* ===== CREATE MODAL ===== */
-      createOpen: false,
-      createForm: {
-        tanggal: new Date().toISOString().slice(0, 10),
+      // data detail yang sedang dibuka
+      form: {
+        tanggal: '',
         mesin_id: '',
         pic: '',
         sparepart: '',
@@ -427,9 +445,129 @@
         perbaikan: '',
       },
 
+      // simpan mesin label untuk meta saat view
+      mesinKode: '-',
+      mesinNama: '',
+
+      /* ===== CREATE MODAL ===== */
+      createOpen: false,
+      createForm: {
+        tanggal: toYMD(new Date()),
+        mesin_id: '',
+        pic: '',
+        sparepart: '',
+        permasalahan: '',
+        perbaikan: '',
+      },
+
+      /* ================= TOAST ================= */
+      toast: {
+        show: false,
+        message: '',
+        type: 'success',
+        timer: null
+      },
+
+      notify(message, type = 'success', duration = 3000) {
+        this.toast.type = type
+        this.toast.message = message
+        this.toast.show = true
+
+        if (this.toast.timer) clearTimeout(this.toast.timer)
+        this.toast.timer = setTimeout(() => {
+          this.toast.show = false
+        }, duration)
+      },
+
+      /* ================= UI PATCH HELPERS ================= */
+      patchRowUI(id, payload) {
+        if (!id) return
+        const tr = document.querySelector(`[data-row-id="${id}"]`)
+        if (!tr) return
+
+        // tanggal
+        const tYmd = toYMD(payload.tanggal || '')
+        const tanggalView = ymdToDMY(tYmd)
+
+        const colTanggal = tr.querySelector('[data-col="tanggal"]')
+        const colPic = tr.querySelector('[data-col="pic"]')
+        const colPerm = tr.querySelector('[data-col="permasalahan"]')
+        const colMesin = tr.querySelector('[data-col="mesin"]')
+
+        if (colTanggal) colTanggal.textContent = tanggalView
+        if (colPic) colPic.textContent = payload.pic?.trim() ? payload.pic.trim() : '-'
+        if (colPerm) colPerm.textContent = limitText(payload.permasalahan || '', 70)
+
+        // mesin (kalau ada)
+        if (colMesin && payload.mesin_label) {
+          colMesin.textContent = payload.mesin_label
+        }
+      },
+
+      prependRowUI(row) {
+        // butuh <tbody id="logsTbody"> di tabel kamu
+        // tambahkan id ini ke <tbody>:
+        // <tbody id="logsTbody" class="divide-y divide-slate-100">
+        const tbody = document.getElementById('logsTbody')
+        if (!tbody) return
+
+        const id = row.id
+        if (!id) return
+
+        // jangan double
+        if (document.querySelector(`[data-row-id="${id}"]`)) return
+
+        const tanggalView = ymdToDMY(row.tanggal)
+        const mesinLabel = row.mesin_label || '-'
+        const permasalahanView = limitText(row.permasalahan || '', 70)
+        const picView = row.pic?.trim() ? row.pic.trim() : '-'
+        const createdAtView = row.created_at_view || '-'
+
+        const tr = document.createElement('tr')
+        tr.className = 'hover:bg-slate-50'
+        tr.setAttribute('data-row-id', id)
+
+        tr.innerHTML = `
+          <td data-col="tanggal" class="px-5 py-3 font-semibold">${tanggalView}</td>
+          <td data-col="mesin" class="px-5 py-3">${mesinLabel}</td>
+          <td data-col="permasalahan" class="px-5 py-3 text-slate-700">${this._escape(permasalahanView)}</td>
+          <td data-col="pic" class="px-5 py-3">${this._escape(picView)}</td>
+          <td data-col="created_at" class="px-5 py-3 whitespace-nowrap text-xs font-semibold text-slate-800">${this._escape(createdAtView)}</td>
+          <td class="px-5 py-3 text-right">
+            <button
+              type="button"
+              class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50"
+            >
+              Detail
+            </button>
+          </td>
+        `
+
+        // attach click for detail button
+        tr.querySelector('button')?.addEventListener('click', () => this.openDetail(id))
+
+        // prepend
+        tbody.prepend(tr)
+      },
+
+      removeRowUI(id) {
+        const tr = document.querySelector(`[data-row-id="${id}"]`)
+        if (tr) tr.remove()
+      },
+
+      _escape(s) {
+        return String(s ?? '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#039;')
+      },
+
+      /* ================= CREATE MODAL ================= */
       openCreate() {
         this.createForm = {
-          tanggal: new Date().toISOString().slice(0, 10),
+          tanggal: toYMD(new Date()),
           mesin_id: '',
           pic: '',
           sparepart: '',
@@ -443,84 +581,86 @@
         this.createOpen = false
       },
 
-      submitCreate() {
-        fetch(`/teknisi/troubleshooting`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
-            'Accept': 'application/json',
-          },
-          body: JSON.stringify(this.createForm)
-        })
-        .then(async (r) => {
-          if (r.status === 422) {
-            const j = await r.json()
-            const first = Object.values(j.errors || {})[0]?.[0] || 'Validasi gagal'
+      async submitCreate() {
+        try {
+          const res = await fetch(`/teknisi/troubleshooting`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': csrf(),
+              'Accept': 'application/json',
+            },
+            body: JSON.stringify(this.createForm)
+          })
+
+          const json = await res.json().catch(() => null)
+
+          if (res.status === 422) {
+            const first = Object.values(json?.errors || {})[0]?.[0] || 'Validasi gagal'
             this.notify(first, 'error')
             return
           }
 
-          if (!r.ok) throw new Error(await r.text())
+          if (!res.ok || !json?.ok) {
+            throw new Error(json?.message || `Gagal simpan (HTTP ${res.status})`)
+          }
+
+          // ✅ update UI tanpa reload
+          if (json.data?.id) {
+            // kalau backend tidak kirim mesin_label, bisa tetap tampil '-' sampai refresh.
+            // disarankan backend kirim mesin_label
+            this.prependRowUI(json.data)
+          }
 
           this.closeCreate()
           this.notify('Troubleshooting berhasil ditambahkan.', 'success')
-          setTimeout(() => location.reload(), 3100)
-        })
-        .catch(() => {
-          this.notify('Gagal menyimpan. Cek server log / validasi.', 'error')
-        })
-      },
 
-      /* ================= TOAST ================= */
-      toast: {
-        show: false,
-        message: '',
-        type: 'success',
-        timer: null
-      },
-
-      notify(message, type = 'success') {
-        this.toast.type = type
-        this.toast.message = message
-        this.toast.show = true
-
-        if (this.toast.timer) clearTimeout(this.toast.timer)
-        this.toast.timer = setTimeout(() => {
-          this.toast.show = false
-        }, 3000)
+        } catch (e) {
+          this.notify(e.message || 'Gagal menyimpan. Cek server log / validasi.', 'error')
+        }
       },
 
       /* ================= OPEN DETAIL ================= */
-      openDetail(id) {
-        fetch(`/teknisi/troubleshooting/${id}/json`)
-          .then(r => {
-            if (!r.ok) throw new Error('Fetch error')
-            return r.json()
+      async openDetail(id) {
+        try {
+          const res = await fetch(`/teknisi/troubleshooting/${id}/json`, {
+            headers: { 'Accept': 'application/json' }
           })
-          .then(d => {
-            this.id = id
-            this.printUrl = `/teknisi/troubleshooting/${id}/print`
+          if (!res.ok) throw new Error('Fetch error')
 
-            const mesinKode = (d.mesin && typeof d.mesin === 'object')
-              ? (d.mesin.kode ?? '-')
-              : (d.mesin ?? '-')
+          const d = await res.json()
 
-            this.form = {
-              tanggal: (d.tanggal ?? '').toString().slice(0, 10),
-              pic: d.pic ?? '',
-              sparepart: d.sparepart ?? '',
-              permasalahan: d.permasalahan ?? '',
-              perbaikan: d.perbaikan ?? '',
-            }
+          this.id = id
+          this.printUrl = `/teknisi/troubleshooting/${id}/print`
 
-            this.meta = `${this.form.tanggal} • Mesin: ${mesinKode}`
-            this.mode = 'view'
-            this.open = true
-          })
-          .catch(() => {
-            this.notify('Gagal memuat data troubleshooting.', 'error')
-          })
+          // mesin label utk meta
+          const mesinKode = (d.mesin && typeof d.mesin === 'object')
+            ? (d.mesin.kode ?? '-')
+            : (d.mesin ?? '-')
+
+          const mesinNama = (d.mesin && typeof d.mesin === 'object')
+            ? (d.mesin.nama ?? d.mesin.name ?? '')
+            : ''
+
+          this.mesinKode = mesinKode
+          this.mesinNama = mesinNama
+
+          this.form = {
+            tanggal: toYMD(d.tanggal ?? ''),
+            mesin_id: d.mesin_id ?? '',
+            pic: d.pic ?? '',
+            sparepart: d.sparepart ?? '',
+            permasalahan: d.permasalahan ?? '',
+            perbaikan: d.perbaikan ?? '',
+          }
+
+          this.meta = `${this.form.tanggal || '-'} • Mesin: ${this.mesinKode || '-'}`
+          this.mode = 'view'
+          this.open = true
+
+        } catch (e) {
+          this.notify('Gagal memuat data troubleshooting.', 'error')
+        }
       },
 
       /* ================= CLOSE MODAL ================= */
@@ -530,38 +670,108 @@
         this.id = null
         this.meta = ''
         this.printUrl = null
-        this.form = {}
+        this.form = {
+          tanggal: '',
+          mesin_id: '',
+          pic: '',
+          sparepart: '',
+          permasalahan: '',
+          perbaikan: '',
+        }
+        this.mesinKode = '-'
+        this.mesinNama = ''
       },
 
       /* ================= SUBMIT UPDATE ================= */
-      submit() {
-        fetch(`/teknisi/troubleshooting/${this.id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
-            'Accept': 'application/json',
-          },
-          body: JSON.stringify(this.form)
-        })
-        .then(async (r) => {
-          if (r.status === 422) {
-            const j = await r.json()
-            const first = Object.values(j.errors || {})[0]?.[0] || 'Validasi gagal'
+      async submit() {
+        if (!this.id) return
+
+        try {
+          const res = await fetch(`/teknisi/troubleshooting/${this.id}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': csrf(),
+              'Accept': 'application/json',
+            },
+            body: JSON.stringify(this.form)
+          })
+
+          const json = await res.json().catch(() => null)
+
+          if (res.status === 422) {
+            const first = Object.values(json?.errors || {})[0]?.[0] || 'Validasi gagal'
             this.notify(first, 'error')
             return
           }
 
-          if (!r.ok) throw new Error(await r.text())
+          if (!res.ok || !json?.ok) {
+            throw new Error(json?.message || `Update gagal (HTTP ${res.status})`)
+          }
 
+          // ✅ patch tabel row
+          const mesinLabel = this._getMesinLabelFromSelect(this.form.mesin_id)
+          this.patchRowUI(this.id, {
+            ...this.form,
+            mesin_label: mesinLabel
+          })
+
+          // ✅ tutup modal
           this.close()
+
           this.notify('Troubleshooting berhasil diperbarui.', 'success')
-          setTimeout(() => location.reload(), 3100)
-        })
-        .catch(() => {
-          this.notify('Update gagal. Cek route / server log.', 'error')
-        })
-      }
+
+        } catch (e) {
+          this.notify(e.message || 'Update gagal. Cek route / server log.', 'error')
+        }
+      },
+
+      _getMesinLabelFromSelect(mesinId) {
+        // cari label dari dropdown yang ada di halaman (modal edit)
+        // ini best-effort: kalau option text ada "KODE - Nama"
+        try {
+          const allSelects = document.querySelectorAll('select')
+          for (const sel of allSelects) {
+            const opt = sel.querySelector(`option[value="${mesinId}"]`)
+            if (opt) {
+              return (opt.textContent || '').trim() || '-'
+            }
+          }
+        } catch (e) {}
+        return '-'
+      },
+
+      /* ================= DELETE ================= */
+      async deleteLog() {
+        if (!this.id) return
+        if (!confirm('Yakin mau hapus data troubleshooting ini?')) return
+
+        try {
+          const res = await fetch(`/teknisi/troubleshooting/${this.id}`, {
+            method: 'DELETE',
+            headers: {
+              'X-CSRF-TOKEN': csrf(),
+              'Accept': 'application/json',
+            },
+          })
+
+          const json = await res.json().catch(() => null)
+
+          if (!res.ok || !json?.ok) {
+            throw new Error(json?.message || `Gagal hapus (HTTP ${res.status})`)
+          }
+
+          // ✅ hapus row + tutup modal
+          const deletedId = this.id
+          this.close()
+          this.removeRowUI(deletedId)
+
+          this.notify('Data troubleshooting berhasil dihapus.', 'success')
+
+        } catch (e) {
+          this.notify(e.message || 'Delete gagal. Cek route / server log.', 'error')
+        }
+      },
     }
   }
 </script>

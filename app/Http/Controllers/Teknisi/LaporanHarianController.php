@@ -127,7 +127,7 @@ class LaporanHarianController extends Controller
     });
 
     return redirect()
-      ->route('teknisi.laporan-harian.show', $report)
+      ->route('teknisi.laporan-harian.index')
       ->with('status', 'Laporan harian berhasil disimpan.');
   }
 
@@ -186,6 +186,25 @@ class LaporanHarianController extends Controller
 
     return view('teknisi.laporan-harian.edit', compact('report','jamList','mesins','byJam'));
   }
+
+    public function destroy(TeknisiInspectionReport $report)
+    {
+        DB::transaction(function () use ($report) {
+            $report->rows()->delete();
+            $report->delete();
+        });
+
+        if (request()->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'Laporan berhasil dihapus.'
+            ]);
+        }
+
+        return redirect()
+            ->route('teknisi.laporan-harian.index')
+            ->with('status', 'Laporan harian berhasil dihapus.');
+    }
 
   public function update(Request $request, TeknisiInspectionReport $report)
   {

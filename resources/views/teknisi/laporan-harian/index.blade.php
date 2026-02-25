@@ -1,5 +1,41 @@
 <x-app-layout>
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+  <div
+    x-data="pageToast()"
+    x-cloak
+    class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6"
+  >
+
+    {{-- NOTIF (session + runtime) --}}
+    <div
+      x-show="toast.show"
+      x-transition.opacity
+      class="rounded-2xl border px-5 py-4 flex items-start justify-between"
+      :class="toast.type === 'success'
+        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+        : 'border-rose-200 bg-rose-50 text-rose-800'"
+    >
+      <div class="font-semibold" x-text="toast.message"></div>
+
+      <button
+        type="button"
+        @click="toast.show = false"
+        class="ml-4 font-bold"
+        :class="toast.type === 'success'
+          ? 'text-emerald-600 hover:text-emerald-800'
+          : 'text-rose-600 hover:text-rose-800'"
+      >
+        ✕
+      </button>
+    </div>
+
+    {{-- Inject session -> toast --}}
+    @if (session('status'))
+      <div x-init="notify(@js(session('status')), 'success')"></div>
+    @endif
+
+    @if (session('error'))
+      <div x-init="notify(@js(session('error')), 'error')"></div>
+    @endif
 
     {{-- Header --}}
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -131,4 +167,22 @@
     </div>
 
   </div>
+
+  <script>
+    function pageToast() {
+      return {
+        toast: { show:false, message:'', type:'success', timer:null },
+
+        notify(message, type='success', duration = 3000) {
+          this.toast.type = type
+          this.toast.message = message
+          this.toast.show = true
+
+          if (this.toast.timer) clearTimeout(this.toast.timer)
+          this.toast.timer = setTimeout(() => this.toast.show = false, duration)
+        },
+      }
+    }
+  </script>
+
 </x-app-layout>

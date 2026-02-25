@@ -36,11 +36,11 @@ class TroubleshootingController extends Controller
     return view('teknisi.troubleshooting.index', compact('logs','mesins','q','qTanggal','qMesin'));
   }
 
-  public function create()
-  {
-    $mesins = \App\Models\Machine::orderBy('kode')->get();
-    return view('teknisi.troubleshooting.create', compact('mesins'));
-  }
+      public function create()
+      {
+        $mesins = \App\Models\Machine::orderBy('kode')->get();
+        return view('teknisi.troubleshooting.create', compact('mesins'));
+      }
 
     public function store(Request $request)
     {
@@ -53,7 +53,21 @@ class TroubleshootingController extends Controller
             'perbaikan' => ['nullable','string'],
         ]);
 
-        TroubleshootingLog::create($data);
+        $log = TroubleshootingLog::create($data);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'data' => [
+                    'id' => $log->id,
+                    'tanggal' => optional($log->tanggal)->format('Y-m-d'),
+                    'mesin_id' => $log->mesin_id,
+                    'pic' => $log->pic,
+                    'permasalahan' => $log->permasalahan,
+                    'created_at_view' => optional($log->created_at)->timezone('Asia/Jakarta')->format('d/m/y H:i'),
+                ],
+            ]);
+        }
 
         return redirect()
             ->route('teknisi.troubleshooting.index')
@@ -97,6 +111,22 @@ class TroubleshootingController extends Controller
         return redirect()
             ->route('teknisi.troubleshooting.index')
             ->with('status', 'Troubleshooting berhasil diperbarui.');
+    }
+
+    public function destroy(Request $request, TroubleshootingLog $log)
+    {
+        $log->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'Deleted',
+            ]);
+        }
+
+        return redirect()
+            ->route('teknisi.troubleshooting.index')
+            ->with('status', 'Troubleshooting berhasil dihapus.');
     }
 
   public function print(TroubleshootingLog $log)

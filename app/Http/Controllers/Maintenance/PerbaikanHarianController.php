@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Machine;
 use App\Models\Maintenance\MaintenanceRepairLog;
 use Illuminate\Http\Request;
+use Carbon\Carbon;
 
 class PerbaikanHarianController extends Controller
 {
@@ -60,16 +61,14 @@ class PerbaikanHarianController extends Controller
       'catatan' => ['nullable','string'],
     ]);
 
-    $isBreakdown = (bool)($request->input('is_breakdown'));
-    $data['is_breakdown'] = $isBreakdown;
+    $data['is_breakdown'] = (bool) $request->input('is_breakdown');
 
-    // hitung downtime_minutes kalau start/end ada
+    // downtime
     $data['downtime_minutes'] = null;
     if (!empty($data['downtime_start']) && !empty($data['downtime_end'])) {
-      $start = \Carbon\Carbon::parse($data['downtime_start']);
-      $end   = \Carbon\Carbon::parse($data['downtime_end']);
-      $mins  = $end->greaterThan($start) ? $start->diffInMinutes($end) : null;
-      $data['downtime_minutes'] = $mins;
+      $start = Carbon::parse($data['downtime_start']);
+      $end   = Carbon::parse($data['downtime_end']);
+      $data['downtime_minutes'] = $end->greaterThan($start) ? $start->diffInMinutes($end) : null;
     }
 
     $log = MaintenanceRepairLog::create([
@@ -77,9 +76,31 @@ class PerbaikanHarianController extends Controller
       'created_by' => auth()->id(),
     ]);
 
+    $log->load('mesin');
+
+    // ✅ kalau dipanggil dari fetch/modal: balikin JSON untuk update UI tanpa reload
+    if ($request->expectsJson()) {
+      return response()->json([
+        'ok' => true,
+        'data' => [
+          'id' => $log->id,
+          'tanggal' => optional($log->tanggal)->toDateString(),
+          'mesin_id' => $log->mesin_id,
+          'mesin_label' => $log->mesin ? ($log->mesin->kode . ($log->mesin->nama ? ' — '.$log->mesin->nama : '')) : '-',
+          'pic' => $log->pic,
+          'permasalahan' => $log->permasalahan,
+          'is_breakdown' => (bool) $log->is_breakdown,
+          'downtime_minutes' => $log->downtime_minutes,
+          'waktu_view' => optional($log->updated_at ?? $log->created_at)->timezone('Asia/Jakarta')->format('d/m/y H:i'),
+        ],
+      ]);
+    }
+
+    // fallback normal form
     return redirect()->route('maintenance.perbaikan-harian.show', $log)
       ->with('status', 'Laporan perbaikan harian berhasil disimpan.');
   }
+
 
   public function show(MaintenanceRepairLog $log)
   {
@@ -118,44 +139,62 @@ class PerbaikanHarianController extends Controller
     return view('maintenance.perbaikan-harian.edit', compact('log','mesins'));
   }
 
-    public function update(Request $request, MaintenanceRepairLog $log)
-    {
-      $data = $request->validate([
-        'tanggal' => ['required','date'],
-        'mesin_id' => ['nullable','integer'],
-        'permasalahan' => ['required','string','min:5'],
-        'perbaikan' => ['nullable','string'],
-        'pic' => ['nullable','string','max:100'],
-        'sparepart' => ['nullable','string'],
-        'is_breakdown' => ['nullable'],
-        'downtime_start' => ['nullable','date'],
-        'downtime_end' => ['nullable','date'],
-        'catatan' => ['nullable','string'],
-      ]);
+  public function update(Request $request, MaintenanceRepairLog $log)
+  {
+    $data = $request->validate([
+      'tanggal' => ['required','date'],
+      'mesin_id' => ['nullable','integer'],
+      'permasalahan' => ['required','string','min:5'],
+      'perbaikan' => ['nullable','string'],
+      'pic' => ['nullable','string','max:100'],
+      'sparepart' => ['nullable','string'],
+      'is_breakdown' => ['nullable'],
+      'downtime_start' => ['nullable','date'],
+      'downtime_end' => ['nullable','date'],
+      'catatan' => ['nullable','string'],
+    ]);
 
-      $data['is_breakdown'] = (bool)($request->input('is_breakdown'));
+    $data['is_breakdown'] = (bool) $request->input('is_breakdown');
 
-      $data['downtime_minutes'] = null;
-      if (!empty($data['downtime_start']) && !empty($data['downtime_end'])) {
-        $start = \Carbon\Carbon::parse($data['downtime_start']);
-        $end   = \Carbon\Carbon::parse($data['downtime_end']);
-        $data['downtime_minutes'] = $end->greaterThan($start) ? $start->diffInMinutes($end) : null;
-      }
-
-      $log->update($data);
-
-      // ✅ kalau dari fetch (json)
-      if ($request->expectsJson()) {
-        return response()->json([
-          'ok' => true,
-          'message' => 'Perbaikan harian berhasil diperbarui.',
-        ]);
-      }
-
-      // fallback kalau submit form biasa
-      return redirect()->route('maintenance.perbaikan-harian.show', $log)
-        ->with('status', 'Laporan perbaikan harian berhasil diperbarui.');
+    $data['downtime_minutes'] = null;
+    if (!empty($data['downtime_start']) && !empty($data['downtime_end'])) {
+      $start = Carbon::parse($data['downtime_start']);
+      $end   = Carbon::parse($data['downtime_end']);
+      $data['downtime_minutes'] = $end->greaterThan($start) ? $start->diffInMinutes($end) : null;
     }
+
+    $log->update($data);
+    $log->load('mesin');
+
+    if ($request->expectsJson()) {
+      return response()->json([
+        'ok' => true,
+        'message' => 'Perbaikan harian berhasil diperbarui.',
+        'waktu_view' => optional($log->updated_at ?? $log->created_at)->timezone('Asia/Jakarta')->format('d/m/y H:i'),
+        'mesin_label' => $log->mesin ? ($log->mesin->kode . ($log->mesin->nama ? ' — '.$log->mesin->nama : '')) : '-',
+      ]);
+    }
+
+    return redirect()->route('maintenance.perbaikan-harian.show', $log)
+      ->with('status', 'Laporan perbaikan harian berhasil diperbarui.');
+  }
+
+  public function destroy(Request $request, MaintenanceRepairLog $log)
+  {
+    $id = $log->id;
+    $log->delete();
+
+    if ($request->expectsJson()) {
+      return response()->json([
+        'ok' => true,
+        'id' => $id,
+        'message' => 'Data perbaikan harian berhasil dihapus.',
+      ]);
+    }
+
+    return redirect()->route('maintenance.perbaikan-harian.index')
+      ->with('status', 'Data perbaikan harian berhasil dihapus.');
+  }
 
   public function print(MaintenanceRepairLog $log)
   {
