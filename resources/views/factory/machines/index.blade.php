@@ -325,7 +325,7 @@
 
           <div class="p-6 border-b border-slate-100 flex items-start justify-between gap-4">
             <div>
-              <div id="mdmCode" class="text-xs text-slate-500 uppercase tracking-wide">-</div>
+              <div id="mdmCode" class="text-xl text-slate-500 uppercase tracking-wide">-</div>
               <h2 id="mdmName" class="text-2xl font-extrabold text-slate-900 mt-1">-</h2>
               <p id="mdmLocation" class="text-sm text-slate-500">-</p>
             </div>
@@ -421,7 +421,7 @@
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h3 class="text-lg font-bold text-slate-900 mb-4">Riwayat Alarm</h3>
 
-              <div class="overflow-x-auto">
+              <div class="overflow-auto max-h-60">
                 <table class="min-w-full text-sm">
                   <thead class="text-slate-500 border-b">
                     <tr>
