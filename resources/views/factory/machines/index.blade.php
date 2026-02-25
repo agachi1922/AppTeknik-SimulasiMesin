@@ -125,11 +125,15 @@
             @php
               $status   = $m->status ?? 'idle';
               $isOnline = (bool)($m->is_online ?? false);
-              $alarmOn  = (bool)($m->alarm_on ?? false);
-              $runText  = $m->run_time ?? null;
+                $alarmOn  = (bool)($m->alarm_on ?? false) || ($status === 'open');
+                $runText  = $m->run_time ?? null;
               $ticket   = $m->active_ticket ?? null;
 
-              $tint = ($alarmOn || $status === 'open') ? 'bg-red-50 border-red-200' : 'bg-white border-slate-200';
+            $tint = ($alarmOn || $status === 'open')
+              ? 'bg-red-50 border-red-200'
+              : (($status === 'in_progress')
+                  ? 'bg-amber-50 border-amber-200'
+                  : 'bg-white border-slate-200');
 
               $badgeOnline = $isOnline ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
               $badgeAlarm  = $alarmOn  ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-700';
@@ -163,9 +167,6 @@
                 </div>
 
                 <div class="flex flex-col items-end gap-2 shrink-0">
-                  <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold {{ $badgeOnline }} machine-online">
-                    {{ $isOnline ? 'ONLINE' : 'OFFLINE' }}
-                  </span>
 
                   <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold {{ $badgeAlarm }} machine-alarm">
                     ALARM: {{ $alarmOn ? 'ON' : 'OFF' }}
@@ -187,29 +188,6 @@
                 <div>Last Alarm: <span class="text-slate-700 machine-last-alarm">{{ $m->last_alarm ?? '-' }}</span></div>
               </div>
 
-              <div class="mt-4 rounded-2xl border border-slate-200 bg-white/70 p-4">
-                <div class="flex items-start justify-between gap-3">
-                  <div class="min-w-0">
-                    <div class="text-xs font-extrabold text-slate-900">Ticket Aktif</div>
-
-                    @if($ticket)
-                      <div class="mt-1 text-xs text-slate-600 truncate">
-                        <span class="font-bold text-slate-900">{{ $ticket->code ?? ($ticket['code'] ?? '-') }}</span>
-                        <span class="text-slate-400">•</span>
-                        <span>{{ $ticket->created_at ?? ($ticket['created_at'] ?? '-') }}</span>
-                      </div>
-                    @else
-                      <div class="mt-1 text-xs text-slate-500">Tidak ada ticket aktif.</div>
-                    @endif
-                  </div>
-
-                  <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold shrink-0
-                    {{ $ticket ? ($status === 'open' ? 'bg-rose-100 text-rose-700' : ($status === 'in_progress' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'))
-                             : 'bg-emerald-100 text-emerald-700' }}">
-                    {{ $ticket ? $statusLabel : 'Off' }}
-                  </span>
-                </div>
-              </div>
             </div>
           @empty
             <div class="col-span-full text-center py-16 text-slate-500">
@@ -593,7 +571,11 @@
           addList.forEach(c => el.classList.add(c));
         };
 
-        const ALL_CARD   = ['bg-red-50','border-red-200','bg-white','border-slate-200'];
+        const ALL_CARD   = [
+          'bg-red-50','border-red-200',
+          'bg-amber-50','border-amber-200',
+          'bg-white','border-slate-200'
+        ];
         const ALL_ONLINE = ['bg-emerald-100','text-emerald-700','bg-rose-100','text-rose-700'];
         const ALL_ALARM  = ['bg-red-600','text-white','bg-slate-100','text-slate-700'];
         const ALL_STATUS = ['bg-red-100','text-red-700','bg-amber-100','text-amber-800','bg-emerald-100','text-emerald-700','bg-slate-100','text-slate-700'];
@@ -629,24 +611,23 @@
               }
               prevStatus.set(m.id, now);
 
-              const tint = (m.alarm_on || now === 'open')
-                ? ['bg-red-50','border-red-200']
-                : ['bg-white','border-slate-200'];
-              setClasses(card, tint, ALL_CARD);
+                let tint = ['bg-white','border-slate-200'];
 
-              const online = card.querySelector('.machine-online');
-              if (online) {
-                online.textContent = m.is_online ? 'ONLINE' : 'OFFLINE';
-                const cls = m.is_online ? ['bg-emerald-100','text-emerald-700'] : ['bg-rose-100','text-rose-700'];
-                setClasses(online, cls, ALL_ONLINE);
-              }
+                if (m.alarm_on || now === 'open') {
+                  tint = ['bg-red-50','border-red-200'];
+                } else if (now === 'in_progress') {
+                  tint = ['bg-amber-50','border-amber-200'];
+                }
 
-              const alarm = card.querySelector('.machine-alarm');
-              if (alarm) {
-                alarm.textContent = 'ALARM: ' + (m.alarm_on ? 'ON' : 'OFF');
-                const cls = m.alarm_on ? ['bg-red-600','text-white'] : ['bg-slate-100','text-slate-700'];
-                setClasses(alarm, cls, ALL_ALARM);
-              }
+                setClasses(card, tint, ALL_CARD);
+
+                const alarm = card.querySelector('.machine-alarm');
+                if (alarm) {
+                  const alarmOn = !!m.alarm_on || now === 'open';
+                  alarm.textContent = 'ALARM: ' + (alarmOn ? 'ON' : 'OFF');
+                  const cls = alarmOn ? ['bg-red-600','text-white'] : ['bg-slate-100','text-slate-700'];
+                  setClasses(alarm, cls, ALL_ALARM);
+                }
 
               const badge = card.querySelector('.machine-badge');
               if (badge) {

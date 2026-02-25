@@ -19,6 +19,7 @@ class FactoryMachineController extends Controller
 
         // ✅ LIST (paginate 6) + prioritas OPEN di atas
         $machines = FactoryMachine::query()
+        ->with('latestAlarm')
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($qq) use ($q) {
                     $qq->where('code', 'like', "%{$q}%")
@@ -117,6 +118,7 @@ class FactoryMachineController extends Controller
 
         // ✅ LIST mesin paginated
         $paginator = FactoryMachine::query()
+            ->with('latestAlarm')
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($qq) use ($q) {
                     $qq->where('code', 'like', "%{$q}%")
@@ -133,7 +135,7 @@ class FactoryMachineController extends Controller
                   ELSE 9
                 END
             ")
-            ->orderByDesc('last_alarm_at')
+            ->orderByDesc('last_alarm_at') // (optional) nanti bisa kita ganti pakai opened_at juga
             ->orderBy('code')
             ->paginate(6);
 
@@ -151,17 +153,15 @@ class FactoryMachineController extends Controller
                 'esp_device_id' => $m->esp_device_id,
                 'nfc_uid'       => $m->nfc_uid,
 
-                // ✅ ini yang dipakai JS
                 'status'    => $m->status ?? 'idle',
                 'is_online' => (bool) $isOnline,
                 'alarm_on'  => (bool) ($m->alarm_on ?? false),
                 'run_time'  => $m->run_time ?? null,
 
-                'last_alarm' => $m->last_alarm_at
-                    ? Carbon::parse($m->last_alarm_at)->timezone($tz)->format('d M Y H:i')
+                // ✅ ambil dari riwayat alarm terakhir
+                'last_alarm' => $m->latestAlarm?->opened_at
+                    ? Carbon::parse($m->latestAlarm->opened_at)->timezone($tz)->format('d M Y H:i')
                     : '-',
-
-                'show_url' => route('admin.factory.machines.show', $m),
             ];
         });
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class FactoryMachine extends Model
 {
@@ -24,5 +25,12 @@ class FactoryMachine extends Model
     public function alarms(): HasMany
     {
         return $this->hasMany(FactoryAlarm::class);
+    }
+
+    // ✅ ambil 1 alarm terakhir dari riwayat (berdasarkan opened_at)
+    public function latestAlarm(): HasOne
+    {
+        // alarm terakhir berdasarkan opened_at
+        return $this->hasOne(FactoryAlarm::class)->latestOfMany('opened_at');
     }
 }
