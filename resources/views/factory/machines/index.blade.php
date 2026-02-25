@@ -688,7 +688,7 @@
 
 <script>
   (function () {
-    const RELOAD_MS = 5000;
+    const RELOAD_MS = 10000;
 
     setInterval(() => {
       const mdmOpen = !document.getElementById('machineDetailModal')?.classList.contains('hidden');
