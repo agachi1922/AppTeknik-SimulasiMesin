@@ -680,7 +680,9 @@
 
         updateLastUpdateTime();
         refresh();
-        setInterval(refresh, INTERVAL_MS);
+
+        if (window._andonInterval) clearInterval(window._andonInterval);
+        window._andonInterval = setInterval(refresh, INTERVAL_MS);
       })();
     </script>
 
