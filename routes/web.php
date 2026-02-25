@@ -53,6 +53,9 @@ Route::middleware(['auth'])->group(function () {
         ->only(['index', 'show'])
         ->parameters(['mesin' => 'machine']);
 
+    Route::delete('/admin/factory/machines/{machine}', [FactoryMachineController::class, 'destroy'])
+      ->name('admin.factory.machines.destroy');
+
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

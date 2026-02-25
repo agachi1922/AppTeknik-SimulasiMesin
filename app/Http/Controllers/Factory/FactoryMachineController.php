@@ -8,6 +8,7 @@ use App\Models\FactoryAlarm;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 
 class FactoryMachineController extends Controller
 {
@@ -242,21 +243,22 @@ class FactoryMachineController extends Controller
             });
 
         return response()->json([
-            'ok' => true,
-            'machine' => [
-                'id'            => $machine->id,
-                'code'          => $machine->code,
-                'name'          => $machine->name,
-                'location'      => $machine->location,
-                'esp_device_id' => $machine->esp_device_id,
-                'nfc_uid'       => $machine->nfc_uid,
-                'status'        => $machine->status,
-                'status_label'  => strtoupper(str_replace('_', ' ', $machine->status)),
-                'can_close'     => in_array($machine->status, ['open', 'in_progress']),
-                'close_url'     => route('admin.factory.machines.close', $machine),
-                'update_url'    => route('admin.factory.machines.update', $machine),
-            ],
-            'alarms' => $alarms,
+          'ok' => true,
+          'machine' => [
+            'id'            => $machine->id,
+            'code'          => $machine->code,
+            'name'          => $machine->name,
+            'location'      => $machine->location,
+            'esp_device_id' => $machine->esp_device_id,
+            'nfc_uid'       => $machine->nfc_uid,
+            'status'        => $machine->status,
+            'status_label'  => strtoupper(str_replace('_', ' ', $machine->status)),
+            'can_close'     => in_array($machine->status, ['open', 'in_progress']),
+            'close_url'     => route('admin.factory.machines.close', $machine),
+            'update_url'    => route('admin.factory.machines.update', $machine),
+            'destroy_url'   => route('admin.factory.machines.destroy', $machine), // ✅ INI
+          ],
+          'alarms' => $alarms,
         ]);
     }
 
@@ -341,6 +343,18 @@ class FactoryMachineController extends Controller
         ]);
 
         return response()->json(['ok'=>true]);
+    }
+
+    public function destroy(Request $request, FactoryMachine $machine)
+    {
+        $id = $machine->id;
+
+        DB::transaction(function() use ($machine){
+            $machine->alarms()->delete();
+            $machine->delete();
+        });
+
+        return response()->json(['ok'=>true,'id'=>$id,'message'=>'Mesin berhasil dihapus.']);
     }
 
 }

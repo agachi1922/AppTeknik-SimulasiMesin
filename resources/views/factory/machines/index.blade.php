@@ -442,6 +442,20 @@
               </div>
             </div>
 
+            {{-- ACTIONS (BOTTOM) --}}
+            <div class="flex items-center justify-between gap-2">
+              {{-- LEFT: DELETE --}}
+              <button id="mdmBtnDelete" type="button"
+                      class="rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-5 py-2 text-sm font-extrabold hover:bg-rose-100">
+                Delete
+              </button>
+
+              {{-- RIGHT: hint --}}
+              <div class="text-xs text-slate-400">
+                Hapus mesin akan menghapus data master mesin (pastikan tidak dipakai).
+              </div>
+            </div>
+
           </div>
         </div>
       </div>
@@ -720,6 +734,7 @@
         const btnCancel = document.getElementById('mdmBtnCancel');
         const btnSave   = document.getElementById('mdmBtnSave');
         const btnClose  = document.getElementById('mdmBtnClose');
+        const btnDelete = document.getElementById('mdmBtnDelete');
 
         const viewStatus = document.getElementById('mdmViewStatus');
         const editStatus = document.getElementById('mdmEditStatus');
@@ -738,6 +753,7 @@
           closeUrl: null,
           machineId: null,
           canClose: false,
+          destroyUrl: null,
         };
 
         let isEdit = false;
@@ -757,6 +773,7 @@
           btnEdit?.classList.toggle('hidden', isEdit);
           btnCancel?.classList.toggle('hidden', !isEdit);
           btnSave?.classList.toggle('hidden', !isEdit);
+          btnDelete?.classList.toggle('hidden', isEdit);
 
           viewStatus?.classList.toggle('hidden', isEdit);
           editStatus?.classList.toggle('hidden', !isEdit);
@@ -840,6 +857,7 @@
             current.closeUrl  = m.close_url || null;
             current.machineId = m.id || null;
             current.canClose  = !!m.can_close;
+            current.destroyUrl = m.destroy_url || null;
 
             // header
             if(elCode) elCode.textContent = m.code ?? '-';
@@ -1009,6 +1027,59 @@
           }finally{
             btnClose.disabled = false;
             btnClose.textContent = 'CLOSE';
+          }
+        });
+
+        btnDelete?.addEventListener('click', async () => {
+          if(!current.destroyUrl || !current.machineId) return;
+
+          const ok = confirm('Yakin mau hapus mesin ini? Tindakan ini tidak bisa dibatalkan.')
+          if(!ok) return;
+
+          const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+          try{
+            btnDelete.disabled = true;
+            btnDelete.textContent = 'Menghapus...';
+
+            const res = await fetch(current.destroyUrl, {
+              method: 'DELETE',
+              headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': token,
+              },
+              credentials: 'same-origin',
+            });
+
+            const json = await res.json().catch(()=>null);
+
+            if(!res.ok || !json || !json.ok){
+              const msg = json?.message || `Gagal hapus (HTTP ${res.status})`;
+              throw new Error(msg);
+            }
+
+            // ✅ hapus card di grid
+            const card = document.getElementById('machine-' + current.machineId);
+            if(card) card.remove();
+
+            // tutup modal
+            closeModal();
+
+            // refresh stats (kalau feed jalan)
+            if(typeof window._andonRefresh === 'function') window._andonRefresh();
+
+            // toast (pakai yang udah ada)
+            if(typeof showToast === 'function'){
+              showToast('Mesin berhasil dihapus ✅', 'info');
+            }else{
+              alert('Mesin berhasil dihapus.');
+            }
+
+          }catch(e){
+            alert(e.message || 'Gagal hapus mesin.');
+          }finally{
+            btnDelete.disabled = false;
+            btnDelete.textContent = '🗑 Delete';
           }
         });
 
