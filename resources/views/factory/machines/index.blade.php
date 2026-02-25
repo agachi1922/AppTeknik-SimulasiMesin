@@ -686,6 +686,20 @@
       })();
     </script>
 
+<script>
+  (function () {
+    const RELOAD_MS = 5000;
+
+    setInterval(() => {
+      const mdmOpen = !document.getElementById('machineDetailModal')?.classList.contains('hidden');
+      const mcmOpen = !document.getElementById('machineCreateModal')?.classList.contains('hidden');
+
+      if (mdmOpen || mcmOpen) return; // jangan reload saat modal terbuka
+      window.location.reload();
+    }, RELOAD_MS);
+  })();
+</script>
+
     {{-- ===================== SCRIPTS: DETAIL MODAL (LOAD + EDIT + CLOSE) ===================== --}}
     <script>
       (function(){
