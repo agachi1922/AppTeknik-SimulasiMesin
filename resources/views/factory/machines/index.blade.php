@@ -125,17 +125,15 @@
             @php
               $status   = $m->status ?? 'idle';
               $isOnline = (bool)($m->is_online ?? false);
-                $alarmOn  = (bool)($m->alarm_on ?? false) || ($status === 'open');
-                $runText  = $m->run_time ?? null;
-              $ticket   = $m->active_ticket ?? null;
+              $alarmOn  = (bool)($m->alarm_on ?? false) || ($status === 'open');
+              $runText  = $m->run_time ?? null;
 
-            $tint = ($alarmOn || $status === 'open')
-              ? 'bg-red-50 border-red-200'
-              : (($status === 'in_progress')
-                  ? 'bg-amber-50 border-amber-200'
-                  : 'bg-white border-slate-200');
+              $tint = ($alarmOn || $status === 'open')
+                ? 'bg-red-50 border-red-200'
+                : (($status === 'in_progress')
+                    ? 'bg-amber-50 border-amber-200'
+                    : 'bg-white border-slate-200');
 
-              $badgeOnline = $isOnline ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
               $badgeAlarm  = $alarmOn  ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-700';
 
               $badgeStatus = match($status){
@@ -323,45 +321,49 @@
       <div class="relative min-h-full flex items-center justify-center p-4">
         <div class="w-full max-w-4xl rounded-3xl bg-white shadow-xl border border-slate-200 overflow-hidden">
 
-          <div class="p-6 border-b border-slate-100 flex items-start justify-between gap-4">
-            <div>
+          {{-- ✅ HEADER: dibuat aman untuk HP (wrap + scroll horizontal) --}}
+          <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div class="min-w-0">
               <div id="mdmCode" class="text-xl text-slate-500 uppercase tracking-wide">-</div>
               <h2 id="mdmName" class="text-2xl font-extrabold text-slate-900 mt-1">-</h2>
               <p id="mdmLocation" class="text-sm text-slate-500">-</p>
             </div>
 
-            <div class="flex items-center gap-2">
-              <button id="mdmBtnEdit" type="button"
-                      class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold hover:bg-slate-50">
-                ✏️ Edit
-              </button>
+            {{-- ✅ buttons: wrap + overflow-x-auto biar ga ketutup di HP --}}
+            <div class="w-full sm:w-auto">
+              <div class="flex items-center gap-2 flex-nowrap overflow-x-auto pb-1 -mb-1 justify-start sm:justify-end">
+                <button id="mdmBtnEdit" type="button"
+                        class="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold hover:bg-slate-50">
+                  ✏️ Edit
+                </button>
 
-              <button id="mdmBtnCancel" type="button"
-                      class="hidden rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold hover:bg-slate-50">
-                Batal
-              </button>
+                <button id="mdmBtnCancel" type="button"
+                        class="shrink-0 hidden rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-extrabold hover:bg-slate-50">
+                  Batal
+                </button>
 
-              <button id="mdmBtnSave" type="button"
-                      class="hidden rounded-xl bg-slate-900 text-white px-4 py-2 text-sm font-extrabold hover:bg-slate-800">
-                Simpan
-              </button>
+                <button id="mdmBtnSave" type="button"
+                        class="shrink-0 hidden rounded-xl bg-slate-900 text-white px-4 py-2 text-sm font-extrabold hover:bg-slate-800">
+                  Simpan
+                </button>
 
-              <button id="mdmBtnClose" type="button"
-                      class="hidden rounded-xl bg-emerald-600 text-white px-4 py-2 text-sm font-bold hover:bg-emerald-700">
-                CLOSE
-              </button>
+                <button id="mdmBtnClose" type="button"
+                        class="shrink-0 hidden rounded-xl bg-emerald-600 text-white px-4 py-2 text-sm font-bold hover:bg-emerald-700">
+                  CLOSE
+                </button>
 
-              <button type="button" data-mdm-close
-                      class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">
-                Tutup
-              </button>
+                <button type="button" data-mdm-close
+                        class="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">
+                  Tutup
+                </button>
+              </div>
             </div>
           </div>
 
-          <div class="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+          <div class="p-5 sm:p-6 space-y-6 max-h-[75vh] overflow-y-auto">
 
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <div class="flex items-start justify-between gap-4">
+              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                 <div>
                   <div class="text-sm text-slate-500">Status Saat Ini</div>
 
@@ -372,7 +374,7 @@
 
                   <div id="mdmEditStatus" class="mt-2 hidden">
                     <select id="mdmStatusSelect"
-                            class="rounded-2xl border border-slate-200 px-4 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500/20">
+                            class="w-full sm:w-auto rounded-2xl border border-slate-200 px-4 py-2 text-sm font-bold focus:ring-2 focus:ring-blue-500/20">
                       <option value="idle">IDLE</option>
                       <option value="open">OPEN</option>
                       <option value="in_progress">IN PROGRESS</option>
@@ -381,12 +383,12 @@
                   </div>
                 </div>
 
-                <div class="text-right text-sm text-slate-500">
+                <div class="text-left sm:text-right text-sm text-slate-500">
                   <div>Device ID</div>
                   <div id="mdmDeviceId" class="font-semibold text-slate-700">-</div>
 
                   <input id="mdmDeviceIdInput" type="text"
-                         class="hidden mt-1 w-64 max-w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500/20"
+                         class="hidden mt-1 w-full sm:w-64 max-w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500/20"
                          placeholder="DEV-..." />
                 </div>
               </div>
@@ -418,17 +420,26 @@
               <p id="mdmEditError" class="hidden mt-4 text-sm font-semibold text-rose-700"></p>
             </div>
 
+            {{-- ================= RIWAYAT ALARM ================= --}}
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h3 class="text-lg font-bold text-slate-900 mb-4">Riwayat Alarm</h3>
 
-              <div class="overflow-auto max-h-60">
-                <table class="min-w-full text-sm">
-                  <thead class="text-slate-500 border-b">
+              {{-- ✅ MOBILE VIEW (cards) --}}
+              <div class="sm:hidden space-y-3" id="mdmAlarmMobile">
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
+                  Loading...
+                </div>
+              </div>
+
+              {{-- ✅ DESKTOP VIEW (table) --}}
+              <div class="hidden sm:block overflow-x-auto max-h-72">
+                <table class="min-w-[760px] w-full text-sm">
+                  <thead class="text-slate-500 border-b sticky top-0 bg-white">
                     <tr>
-                      <th class="text-left py-2">Opened</th>
-                      <th class="text-left py-2">Status</th>
-                      <th class="text-left py-2">Handled By</th>
-                      <th class="text-left py-2">In Progress</th>
+                      <th class="text-left py-2 pr-4">Opened</th>
+                      <th class="text-left py-2 pr-4">Status</th>
+                      <th class="text-left py-2 pr-4">Handled By</th>
+                      <th class="text-left py-2 pr-4">In Progress</th>
                       <th class="text-left py-2">Closed</th>
                     </tr>
                   </thead>
@@ -444,13 +455,11 @@
 
             {{-- ACTIONS (BOTTOM) --}}
             <div class="flex items-center justify-between gap-2">
-              {{-- LEFT: DELETE --}}
               <button id="mdmBtnDelete" type="button"
                       class="rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-5 py-2 text-sm font-extrabold hover:bg-rose-100">
-                Delete
+                🗑 Delete
               </button>
 
-              {{-- RIGHT: hint --}}
               <div class="text-xs text-slate-400">
                 Hapus mesin akan menghapus data master mesin (pastikan tidak dipakai).
               </div>
@@ -497,7 +506,7 @@
 
         document.getElementById('btnEnableSound')?.addEventListener('click', async () => {
           setSoundEnabled(true);
-          showToast('Sound enabled ✅', 'info');
+          window.showToast?.('Sound enabled ✅', 'info');
 
           try{
             initAudio();
@@ -557,6 +566,9 @@
           }, 3500);
         }
 
+        // ✅ export supaya bisa dipakai script lain (delete/create)
+        window.showToast = showToast;
+
         function blinkCard(machineId){
           const card = document.getElementById('machine-' + machineId);
           if(!card) return;
@@ -590,7 +602,6 @@
           'bg-amber-50','border-amber-200',
           'bg-white','border-slate-200'
         ];
-        const ALL_ONLINE = ['bg-emerald-100','text-emerald-700','bg-rose-100','text-rose-700'];
         const ALL_ALARM  = ['bg-red-600','text-white','bg-slate-100','text-slate-700'];
         const ALL_STATUS = ['bg-red-100','text-red-700','bg-amber-100','text-amber-800','bg-emerald-100','text-emerald-700','bg-slate-100','text-slate-700'];
 
@@ -619,29 +630,27 @@
               const now = m.status;
 
               if (old && old !== 'open' && now === 'open') {
-                showToast(`Alarm Baru: <span class="font-bold">${m.code}</span> — ${m.name}`, 'danger');
+                window.showToast?.(`Alarm Baru: <span class="font-bold">${m.code}</span> — ${m.name}`, 'danger');
                 playAlarmOnce();
                 blinkCard(m.id);
               }
               prevStatus.set(m.id, now);
 
-                let tint = ['bg-white','border-slate-200'];
+              let tint = ['bg-white','border-slate-200'];
+              if (m.alarm_on || now === 'open') {
+                tint = ['bg-red-50','border-red-200'];
+              } else if (now === 'in_progress') {
+                tint = ['bg-amber-50','border-amber-200'];
+              }
+              setClasses(card, tint, ALL_CARD);
 
-                if (m.alarm_on || now === 'open') {
-                  tint = ['bg-red-50','border-red-200'];
-                } else if (now === 'in_progress') {
-                  tint = ['bg-amber-50','border-amber-200'];
-                }
-
-                setClasses(card, tint, ALL_CARD);
-
-                const alarm = card.querySelector('.machine-alarm');
-                if (alarm) {
-                  const alarmOn = !!m.alarm_on || now === 'open';
-                  alarm.textContent = 'ALARM: ' + (alarmOn ? 'ON' : 'OFF');
-                  const cls = alarmOn ? ['bg-red-600','text-white'] : ['bg-slate-100','text-slate-700'];
-                  setClasses(alarm, cls, ALL_ALARM);
-                }
+              const alarm = card.querySelector('.machine-alarm');
+              if (alarm) {
+                const alarmOn = !!m.alarm_on || now === 'open';
+                alarm.textContent = 'ALARM: ' + (alarmOn ? 'ON' : 'OFF');
+                const cls = alarmOn ? ['bg-red-600','text-white'] : ['bg-slate-100','text-slate-700'];
+                setClasses(alarm, cls, ALL_ALARM);
+              }
 
               const badge = card.querySelector('.machine-badge');
               if (badge) {
@@ -689,7 +698,6 @@
           prevStatus.set(id, statusText);
         });
 
-        // expose global refresh (dipanggil modal)
         window._andonRefresh = refresh;
 
         updateLastUpdateTime();
@@ -708,7 +716,7 @@
           const mdmOpen = !document.getElementById('machineDetailModal')?.classList.contains('hidden');
           const mcmOpen = !document.getElementById('machineCreateModal')?.classList.contains('hidden');
 
-          if (mdmOpen || mcmOpen) return; // jangan reload saat modal terbuka
+          if (mdmOpen || mcmOpen) return;
           window.location.reload();
         }, RELOAD_MS);
       })();
@@ -728,6 +736,7 @@
         const elUid   = document.getElementById('mdmUid');
 
         const tbody   = document.getElementById('mdmAlarmTbody');
+        const mobileWrap = document.getElementById('mdmAlarmMobile');
 
         // edit controls
         const btnEdit   = document.getElementById('mdmBtnEdit');
@@ -825,12 +834,59 @@
           }
         }
 
+        function renderAlarmsMobile(alarms){
+          if(!mobileWrap) return;
+
+          if(!alarms || alarms.length === 0){
+            mobileWrap.innerHTML = `
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
+                Belum ada riwayat alarm.
+              </div>
+            `;
+            return;
+          }
+
+          mobileWrap.innerHTML = alarms.map(a => `
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-xs text-slate-500">Opened</div>
+                  <div class="text-sm font-bold text-slate-900">${a.opened_at ?? '-'}</div>
+                </div>
+                <div class="shrink-0">
+                  <span class="inline-flex items-center rounded-full bg-slate-900 text-white px-3 py-1 text-xs font-bold">
+                    ${a.status ?? '-'}
+                  </span>
+                </div>
+              </div>
+
+              <div class="mt-3 grid grid-cols-1 gap-2 text-sm">
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-slate-500">Handled By</span>
+                  <span class="font-semibold text-slate-800">${a.handled_by_role ?? '-'}</span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-slate-500">In Progress</span>
+                  <span class="font-semibold text-slate-800">${a.in_progress_at ?? '-'}</span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-slate-500">Closed</span>
+                  <span class="font-semibold text-slate-800">${a.closed_at ?? '-'}</span>
+                </div>
+              </div>
+            </div>
+          `).join('');
+        }
+
         async function loadDetail(url){
           current.detailUrl = url;
           setEditMode(false);
 
           if(tbody){
             tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">Loading...</td></tr>`;
+          }
+          if(mobileWrap){
+            mobileWrap.innerHTML = `<div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">Loading...</div>`;
           }
 
           try{
@@ -859,22 +915,18 @@
             current.canClose  = !!m.can_close;
             current.destroyUrl = m.destroy_url || null;
 
-            // header
             if(elCode) elCode.textContent = m.code ?? '-';
             if(elName) elName.textContent = m.name ?? '-';
             if(elLoc)  elLoc.textContent  = m.location ?? '-';
 
-            // view
             if(elDev) elDev.textContent = m.esp_device_id ?? '-';
             if(elUid) elUid.textContent = m.nfc_uid ?? '-';
 
-            // badge
             if(elBadge){
               elBadge.textContent = m.status_label ?? '-';
               elBadge.className = `px-4 py-2 rounded-full text-sm font-bold ${badgeClass(m.status)}`;
             }
 
-            // edit inputs
             if(inStatus) inStatus.value = m.status ?? 'idle';
             if(inDev) inDev.value = m.esp_device_id ?? '';
             if(inUid) inUid.value = m.nfc_uid ?? '';
@@ -883,22 +935,25 @@
 
             setCloseButton();
 
-            // alarms table
-            if(!tbody) return;
-
-            if(alarms.length === 0){
-              tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">Belum ada riwayat alarm.</td></tr>`;
-            }else{
-              tbody.innerHTML = alarms.map(a => `
-                <tr>
-                  <td class="py-2">${a.opened_at ?? '-'}</td>
-                  <td class="py-2 font-semibold">${a.status ?? '-'}</td>
-                  <td class="py-2">${a.handled_by_role ?? '-'}</td>
-                  <td class="py-2">${a.in_progress_at ?? '-'}</td>
-                  <td class="py-2">${a.closed_at ?? '-'}</td>
-                </tr>
-              `).join('');
+            // desktop table
+            if(tbody){
+              if(alarms.length === 0){
+                tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">Belum ada riwayat alarm.</td></tr>`;
+              }else{
+                tbody.innerHTML = alarms.map(a => `
+                  <tr>
+                    <td class="py-2 pr-4 whitespace-nowrap">${a.opened_at ?? '-'}</td>
+                    <td class="py-2 pr-4 font-semibold whitespace-nowrap">${a.status ?? '-'}</td>
+                    <td class="py-2 pr-4 whitespace-nowrap">${a.handled_by_role ?? '-'}</td>
+                    <td class="py-2 pr-4 whitespace-nowrap">${a.in_progress_at ?? '-'}</td>
+                    <td class="py-2 whitespace-nowrap">${a.closed_at ?? '-'}</td>
+                  </tr>
+                `).join('');
+              }
             }
+
+            // mobile cards
+            renderAlarmsMobile(alarms);
 
             openModal();
 
@@ -906,11 +961,13 @@
             if(tbody){
               tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-rose-700">Gagal load detail: ${String(e.message || e).slice(0,180)}</td></tr>`;
             }
+            if(mobileWrap){
+              mobileWrap.innerHTML = `<div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">Gagal load detail: ${String(e.message || e).slice(0,180)}</div>`;
+            }
             openModal();
           }
         }
 
-        // klik card => buka modal
         document.addEventListener('click', (e) => {
           const card = e.target.closest('.machine-card');
           if(!card) return;
@@ -959,7 +1016,6 @@
               throw new Error(msg);
             }
 
-            // update view
             if(elName) elName.textContent = payload.name || '-';
             if(elLoc)  elLoc.textContent  = payload.location || '-';
             if(elDev)  elDev.textContent  = payload.esp_device_id || '-';
@@ -1011,7 +1067,6 @@
               throw new Error(msg);
             }
 
-            // update badge to CLOSED
             if(elBadge){
               elBadge.textContent = 'CLOSED';
               elBadge.className = `px-4 py-2 rounded-full text-sm font-bold ${badgeClass('closed')}`;
@@ -1033,7 +1088,7 @@
         btnDelete?.addEventListener('click', async () => {
           if(!current.destroyUrl || !current.machineId) return;
 
-          const ok = confirm('Yakin mau hapus mesin ini? Tindakan ini tidak bisa dibatalkan.')
+          const ok = confirm('Yakin mau hapus mesin ini? Tindakan ini tidak bisa dibatalkan.');
           if(!ok) return;
 
           const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -1058,22 +1113,14 @@
               throw new Error(msg);
             }
 
-            // ✅ hapus card di grid
             const card = document.getElementById('machine-' + current.machineId);
             if(card) card.remove();
 
-            // tutup modal
             closeModal();
 
-            // refresh stats (kalau feed jalan)
             if(typeof window._andonRefresh === 'function') window._andonRefresh();
 
-            // toast (pakai yang udah ada)
-            if(typeof showToast === 'function'){
-              showToast('Mesin berhasil dihapus ✅', 'info');
-            }else{
-              alert('Mesin berhasil dihapus.');
-            }
+            window.showToast?.('Mesin berhasil dihapus ✅', 'info');
 
           }catch(e){
             alert(e.message || 'Gagal hapus mesin.');
@@ -1179,6 +1226,8 @@
             }
 
             closeModal();
+
+            window.showToast?.('Mesin berhasil ditambahkan ✅', 'info');
 
             if(typeof window._andonRefresh === 'function') window._andonRefresh();
 
