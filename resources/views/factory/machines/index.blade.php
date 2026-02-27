@@ -53,36 +53,63 @@
       $issueClosed  = $stats['issue_closed'] ?? 0;
     @endphp
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-      <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
-        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Mesin</p>
-        <p id="statTotalMesin" class="mt-2 text-3xl font-extrabold text-slate-900">{{ $totalMesin }}</p>
-        <p class="mt-2 text-sm text-slate-500">Master mesin terdaftar</p>
+    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+
+      {{-- TOTAL --}}
+      <div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3 sm:p-5 shadow-sm">
+        <p class="text-[10px] sm:text-xs font-extrabold text-slate-500 uppercase tracking-wide">Total Mesin</p>
+        <p id="statTotalMesin" class="mt-1 sm:mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 leading-none">
+          {{ $totalMesin }}
+        </p>
+        <p class="mt-1 sm:mt-2 text-[11px] sm:text-sm text-slate-500 leading-snug">
+          Master terdaftar
+        </p>
       </div>
 
-      <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
-        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Mesin Aktif</p>
-        <p id="statMesinAktif" class="mt-2 text-3xl font-extrabold text-slate-900">{{ $mesinAktif }}</p>
-        <p class="mt-2 text-sm text-slate-500">Status aktif</p>
+      {{-- AKTIF --}}
+      <div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3 sm:p-5 shadow-sm">
+        <p class="text-[10px] sm:text-xs font-extrabold text-slate-500 uppercase tracking-wide">Mesin Aktif</p>
+        <p id="statMesinAktif" class="mt-1 sm:mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 leading-none">
+          {{ $mesinAktif }}
+        </p>
+        <p class="mt-1 sm:mt-2 text-[11px] sm:text-sm text-slate-500 leading-snug">
+          Status aktif
+        </p>
       </div>
 
-      <div class="bg-red-50 rounded-3xl border border-red-200 p-5 shadow-sm">
-        <p class="text-xs font-semibold text-red-700 uppercase tracking-wide">Issue Open</p>
-        <p id="statOpen" class="mt-2 text-3xl font-extrabold text-red-900">{{ $issueOpen }}</p>
-        <p class="mt-2 text-sm text-red-700/80">Kendala aktif</p>
+      {{-- OPEN --}}
+      <div class="bg-red-50 rounded-2xl sm:rounded-3xl border border-red-200 p-3 sm:p-5 shadow-sm">
+        <p class="text-[10px] sm:text-xs font-extrabold text-red-700 uppercase tracking-wide">Issue Open</p>
+        <p id="statOpen" class="mt-1 sm:mt-2 text-2xl sm:text-3xl font-extrabold text-red-900 leading-none">
+          {{ $issueOpen }}
+        </p>
+        <p class="mt-1 sm:mt-2 text-[11px] sm:text-sm text-red-700/80 leading-snug">
+          Kendala aktif
+        </p>
       </div>
 
-      <div class="bg-amber-50 rounded-3xl border border-amber-200 p-5 shadow-sm">
-        <p class="text-xs font-semibold text-amber-800 uppercase tracking-wide">Issue In Progress</p>
-        <p id="statProgress" class="mt-2 text-3xl font-extrabold text-amber-900">{{ $issueProg }}</p>
-        <p class="mt-2 text-sm text-amber-700/80">Sedang dikerjakan</p>
+      {{-- PROGRESS --}}
+      <div class="bg-amber-50 rounded-2xl sm:rounded-3xl border border-amber-200 p-3 sm:p-5 shadow-sm">
+        <p class="text-[10px] sm:text-xs font-extrabold text-amber-800 uppercase tracking-wide">In Progress</p>
+        <p id="statProgress" class="mt-1 sm:mt-2 text-2xl sm:text-3xl font-extrabold text-amber-900 leading-none">
+          {{ $issueProg }}
+        </p>
+        <p class="mt-1 sm:mt-2 text-[11px] sm:text-sm text-amber-700/80 leading-snug">
+          Dikerjakan
+        </p>
       </div>
 
-      <div class="bg-emerald-50 rounded-3xl border border-emerald-200 p-5 shadow-sm">
-        <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Issue Closed</p>
-        <p id="statClosed" class="mt-2 text-3xl font-extrabold text-emerald-900">{{ $issueClosed }}</p>
-        <p class="mt-2 text-sm text-emerald-700/80">Sudah selesai</p>
+      {{-- CLOSED --}}
+      <div class="bg-emerald-50 rounded-2xl sm:rounded-3xl border border-emerald-200 p-3 sm:p-5 shadow-sm">
+        <p class="text-[10px] sm:text-xs font-extrabold text-emerald-700 uppercase tracking-wide">Closed</p>
+        <p id="statClosed" class="mt-1 sm:mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-900 leading-none">
+          {{ $issueClosed }}
+        </p>
+        <p class="mt-1 sm:mt-2 text-[11px] sm:text-sm text-emerald-700/80 leading-snug">
+          Selesai
+        </p>
       </div>
+
     </div>
 
     {{-- ===================== LIST MESIN (ANDON) ===================== --}}
