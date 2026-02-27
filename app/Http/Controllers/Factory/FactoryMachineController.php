@@ -12,15 +12,41 @@ use Illuminate\Support\Facades\DB;
 
 class FactoryMachineController extends Controller
 {
+    /**
+     * Helper: SQL expr untuk ambil waktu "kejadian alarm terakhir"
+     * - Prioritas: factory_machines.last_alarm_at (kalau kamu maintain)
+     * - Fallback: MAX(COALESCE(alarms.closed_at, alarms.opened_at))
+     *
+     * NOTE: ini style MySQL (subquery)
+     */
+    protected function lastEventExpr(): string
+    {
+        return "
+            COALESCE(
+                factory_machines.last_alarm_at,
+                (
+                    SELECT MAX(COALESCE(a.closed_at, a.opened_at))
+                    FROM factory_alarms a
+                    WHERE a.factory_machine_id = factory_machines.id
+                )
+            )
+        ";
+    }
+
     public function index(Request $request)
     {
         $tz = 'Asia/Jakarta';
         $today = now($tz)->toDateString();
         $q = trim((string) $request->query('q', ''));
 
-        // ✅ LIST (paginate 6) + prioritas OPEN di atas
+        $lastEventExpr = $this->lastEventExpr();
+
+        // ✅ LIST (paginate 6)
+        // Rule sort:
+        // 1) OPEN paling atas
+        // 2) setelah itu urut berdasarkan "kejadian alarm terakhir" terbaru (termasuk closed)
         $machines = FactoryMachine::query()
-        ->with('latestAlarm')
+            ->with('latestAlarm')
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($qq) use ($q) {
                     $qq->where('code', 'like', "%{$q}%")
@@ -29,15 +55,12 @@ class FactoryMachineController extends Controller
                 });
             })
             ->orderByRaw("
-                CASE status
-                  WHEN 'open' THEN 0
-                  WHEN 'in_progress' THEN 1
-                  WHEN 'idle' THEN 2
-                  WHEN 'closed' THEN 3
-                  ELSE 9
+                CASE
+                  WHEN status = 'open' THEN 0
+                  ELSE 1
                 END
             ")
-            ->orderByDesc('last_alarm_at')
+            ->orderByDesc(DB::raw($lastEventExpr))
             ->orderBy('code')
             ->paginate(6)
             ->withQueryString();
@@ -48,13 +71,12 @@ class FactoryMachineController extends Controller
 
         $issueOpen   = FactoryMachine::where('status', 'open')->count();
         $issueProg   = FactoryMachine::where('status', 'in_progress')->count();
-        $issueClosed = FactoryAlarm::whereNotNull('closed_at')->count(); // all time
+        $issueClosed = FactoryAlarm::whereNotNull('closed_at')->count();
 
         $closedToday = FactoryAlarm::whereNotNull('closed_at')
             ->whereDate('closed_at', $today)
             ->count();
 
-        // ✅ PENTING: key stats harus sama dengan Blade kamu (issue_open, issue_in_progress, issue_closed)
         $stats = [
             'total_mesin'       => $totalMesin,
             'mesin_aktif'       => $mesinAktif,
@@ -93,7 +115,6 @@ class FactoryMachineController extends Controller
         $today = now($tz)->toDateString();
         $q = trim((string) $request->query('q', ''));
 
-        // online kalau ping < 20 detik terakhir
         $onlineLimit = now()->subSeconds(20);
 
         // ✅ STATS TOTAL
@@ -117,7 +138,10 @@ class FactoryMachineController extends Controller
             'closed_today'      => $closedToday,
         ];
 
+        $lastEventExpr = $this->lastEventExpr();
+
         // ✅ LIST mesin paginated
+        // OPEN dulu, lalu last event terbaru (termasuk closed)
         $paginator = FactoryMachine::query()
             ->with('latestAlarm')
             ->when($q !== '', function ($query) use ($q) {
@@ -128,15 +152,12 @@ class FactoryMachineController extends Controller
                 });
             })
             ->orderByRaw("
-                CASE status
-                  WHEN 'open' THEN 0
-                  WHEN 'in_progress' THEN 1
-                  WHEN 'idle' THEN 2
-                  WHEN 'closed' THEN 3
-                  ELSE 9
+                CASE
+                  WHEN status = 'open' THEN 0
+                  ELSE 1
                 END
             ")
-            ->orderByDesc('last_alarm_at') // (optional) nanti bisa kita ganti pakai opened_at juga
+            ->orderByDesc(DB::raw($lastEventExpr))
             ->orderBy('code')
             ->paginate(6);
 
@@ -145,6 +166,17 @@ class FactoryMachineController extends Controller
             $isOnline = $m->last_seen_at
                 ? Carbon::parse($m->last_seen_at)->gt($onlineLimit)
                 : false;
+
+            // ✅ last alarm time: kalau alarm terakhir sudah closed, pakai closed_at
+            // kalau belum, pakai opened_at
+            $lastTs = $m->latestAlarm?->closed_at
+                ?? $m->latestAlarm?->opened_at
+                ?? $m->last_alarm_at
+                ?? null;
+
+            $lastAlarmText = $lastTs
+                ? Carbon::parse($lastTs)->timezone($tz)->format('d M Y H:i')
+                : '-';
 
             return [
                 'id'            => $m->id,
@@ -159,10 +191,9 @@ class FactoryMachineController extends Controller
                 'alarm_on'  => (bool) ($m->alarm_on ?? false),
                 'run_time'  => $m->run_time ?? null,
 
-                // ✅ ambil dari riwayat alarm terakhir
-                'last_alarm' => $m->latestAlarm?->opened_at
-                    ? Carbon::parse($m->latestAlarm->opened_at)->timezone($tz)->format('d M Y H:i')
-                    : '-',
+                'last_alarm'    => $lastAlarmText,
+                // ✅ optional: kalau mau sorting di frontend juga
+                'last_alarm_at' => $lastTs ? Carbon::parse($lastTs)->toIso8601String() : null,
             ];
         });
 
@@ -181,31 +212,37 @@ class FactoryMachineController extends Controller
 
     public function close(FactoryMachine $machine, Request $request)
     {
+        $tz = 'Asia/Jakarta';
+
         $alarm = $machine->alarms()
             ->whereIn('status', ['open', 'in_progress'])
             ->latest()
             ->first();
 
+        // ✅ set close time sekarang
+        $now = now();
+
+        // ✅ update machine (status + last_alarm_at supaya sorting naik)
         $machine->update([
-            'status' => 'closed',
+            'status'        => 'closed',
+            'last_alarm_at' => $now,
         ]);
 
         if ($alarm) {
             $alarm->update([
                 'status'    => 'closed',
-                'closed_at' => now(),
+                'closed_at' => $now,
             ]);
         }
 
-        // ✅ AJAX
         if ($request->expectsJson() || $request->wantsJson()) {
             return response()->json([
                 'ok' => true,
                 'message' => 'Alarm berhasil di-CLOSE ✅',
+                'closed_at' => Carbon::parse($now)->timezone($tz)->format('d M Y H:i'),
             ]);
         }
 
-        // ✅ fallback biasa
         return redirect()
             ->route('admin.factory.machines.show', $machine)
             ->with('status', 'Alarm berhasil di-CLOSE ✅');
@@ -221,7 +258,6 @@ class FactoryMachineController extends Controller
             ->get()
             ->map(function ($a) use ($tz) {
                 return [
-                    // ✅ AMAN: tidak akan pernah format() null
                     'opened_at' => $a->opened_at
                         ? Carbon::parse($a->opened_at)->timezone($tz)->format('d M Y H:i')
                         : '-',
@@ -243,22 +279,22 @@ class FactoryMachineController extends Controller
             });
 
         return response()->json([
-          'ok' => true,
-          'machine' => [
-            'id'            => $machine->id,
-            'code'          => $machine->code,
-            'name'          => $machine->name,
-            'location'      => $machine->location,
-            'esp_device_id' => $machine->esp_device_id,
-            'nfc_uid'       => $machine->nfc_uid,
-            'status'        => $machine->status,
-            'status_label'  => strtoupper(str_replace('_', ' ', $machine->status)),
-            'can_close'     => in_array($machine->status, ['open', 'in_progress']),
-            'close_url'     => route('admin.factory.machines.close', $machine),
-            'update_url'    => route('admin.factory.machines.update', $machine),
-            'destroy_url'   => route('admin.factory.machines.destroy', $machine), // ✅ INI
-          ],
-          'alarms' => $alarms,
+            'ok' => true,
+            'machine' => [
+                'id'            => $machine->id,
+                'code'          => $machine->code,
+                'name'          => $machine->name,
+                'location'      => $machine->location,
+                'esp_device_id' => $machine->esp_device_id,
+                'nfc_uid'       => $machine->nfc_uid,
+                'status'        => $machine->status,
+                'status_label'  => strtoupper(str_replace('_', ' ', $machine->status)),
+                'can_close'     => in_array($machine->status, ['open', 'in_progress']),
+                'close_url'     => route('admin.factory.machines.close', $machine),
+                'update_url'    => route('admin.factory.machines.update', $machine),
+                'destroy_url'   => route('admin.factory.machines.destroy', $machine),
+            ],
+            'alarms' => $alarms,
         ]);
     }
 
@@ -356,5 +392,4 @@ class FactoryMachineController extends Controller
 
         return response()->json(['ok'=>true,'id'=>$id,'message'=>'Mesin berhasil dihapus.']);
     }
-
 }

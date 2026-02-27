@@ -626,6 +626,15 @@
               const card = document.getElementById('machine-' + m.id);
               if (!card) return;
 
+                // ✅ re-order DOM sesuai urutan rows (OPEN dulu, lalu last_alarm terbaru)
+                const grid = document.getElementById('machinesGrid');
+                if(grid){
+                  rows.forEach(m => {
+                    const card = document.getElementById('machine-' + m.id);
+                    if(card) grid.appendChild(card); // appendChild memindahkan ke urutan akhir sesuai loop
+                  });
+                }
+
               const old = prevStatus.get(m.id);
               const now = m.status;
 
@@ -686,6 +695,8 @@
               const uid = card.querySelector('.machine-uid');
               if (uid) uid.textContent = m.nfc_uid ?? '-';
             });
+
+
 
           } catch (e) {}
         }
