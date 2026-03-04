@@ -99,81 +99,145 @@
       </div>
     </form>
 
-    {{-- TABLE --}}
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-      <table class="w-full text-sm">
-        <thead class="bg-slate-50 text-slate-700">
-          <tr>
-            <th class="px-5 py-3 text-left font-bold">Tanggal</th>
-            <th class="px-5 py-3 text-left font-bold">Mesin</th>
-            <th class="px-5 py-3 text-left font-bold">Permasalahan</th>
-            <th class="px-5 py-3 text-left font-bold">PIC</th>
-            <th class="px-5 py-3 text-left font-bold">Breakdown</th>
-            <th class="px-5 py-3 text-left font-bold">Downtime</th>
+{{-- TABLE (Desktop) + CARD (Mobile) --}}
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
 
-            {{-- ✅ tambah kolom waktu --}}
-            <th class="px-5 py-3 text-left font-bold">Waktu Input</th>
+  {{-- ✅ MOBILE: Card list --}}
+  <div class="md:hidden divide-y divide-slate-100">
+    @forelse($logs as $l)
+      <div class="p-4" data-row-id="{{ $l->id }}">
+        <div class="flex items-start justify-between gap-3">
+          <div class="font-bold text-slate-900">
+            {{ $l->mesin?->kode ?? '-' }}
+          </div>
+          <div class="text-xs font-semibold text-slate-600">
+            {{ $l->tanggal?->format('d/m/Y') }}
+          </div>
+        </div>
 
-            <th class="px-5 py-3 text-right font-bold">Aksi</th>
-          </tr>
-        </thead>
+        <div class="mt-2 text-sm text-slate-700">
+          {{ \Illuminate\Support\Str::limit($l->permasalahan, 120) }}
+        </div>
 
-        <tbody id="repairTbody" class="divide-y divide-slate-100">
-          @forelse($logs as $l)
-            <tr data-row-id="{{ $l->id }}" class="hover:bg-slate-50">
-              <td data-col="tanggal" class="px-5 py-3 font-semibold">
-                {{ $l->tanggal?->format('d/m/Y') }}
-              </td>
+        <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <div class="text-slate-500 font-semibold">PIC</div>
+            <div class="text-slate-900 font-bold mt-0.5">{{ $l->pic ?? '-' }}</div>
+          </div>
 
-              <td data-col="mesin" class="px-5 py-3">
-                {{ $l->mesin?->kode ?? '-' }}
-              </td>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <div class="text-slate-500 font-semibold">Downtime</div>
+            <div class="text-slate-900 font-bold mt-0.5">
+              {{ $l->downtime_minutes !== null ? ($l->downtime_minutes.' menit') : '-' }}
+            </div>
+          </div>
 
-              <td data-col="permasalahan" class="px-5 py-3 text-slate-700">
-                {{ \Illuminate\Support\Str::limit($l->permasalahan, 70) }}
-              </td>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <div class="text-slate-500 font-semibold">Breakdown</div>
+            <div class="mt-0.5">
+              @if($l->is_breakdown)
+                <span class="inline-flex px-2 py-1 rounded-lg text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">YA</span>
+              @else
+                <span class="inline-flex px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-50 text-slate-700 border border-slate-200">TIDAK</span>
+              @endif
+            </div>
+          </div>
 
-              <td data-col="pic" class="px-5 py-3">
-                {{ $l->pic ?? '-' }}
-              </td>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <div class="text-slate-500 font-semibold">Waktu Input</div>
+            <div class="text-slate-900 font-bold mt-0.5">
+              {{ optional($l->updated_at ?? $l->created_at)->timezone('Asia/Jakarta')->format('d/m/y H:i') }}
+            </div>
+          </div>
+        </div>
 
-              <td data-col="breakdown" class="px-5 py-3">
-                @if($l->is_breakdown)
-                  <span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200">YA</span>
-                @else
-                  <span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200">TIDAK</span>
-                @endif
-              </td>
-
-              <td data-col="downtime" class="px-5 py-3">
-                {{ $l->downtime_minutes !== null ? ($l->downtime_minutes.' menit') : '-' }}
-              </td>
-
-              <td data-col="waktu" class="px-5 py-3">
-                <div class="text-xs font-semibold text-slate-800">
-                  {{ optional($l->updated_at ?? $l->created_at)->timezone('Asia/Jakarta')->format('d/m/y H:i') }}
-                </div>
-              </td>
-
-              <td class="px-5 py-3 text-right">
-                <button
-                  type="button"
-                  @click="openDetail({{ $l->id }})"
-                  class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
-                  Detail
-                </button>
-              </td>
-            </tr>
-          @empty
-            <tr><td colspan="8" class="px-5 py-10 text-center text-slate-500">Belum ada data.</td></tr>
-          @endforelse
-        </tbody>
-      </table>
-
-      <div class="px-5 py-4 border-t border-slate-200">
-        {{ $logs->links() }}
+        <div class="mt-4 flex justify-end">
+          <button
+            type="button"
+            @click="openDetail({{ $l->id }})"
+            class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold hover:bg-slate-50">
+            Detail
+          </button>
+        </div>
       </div>
-    </div>
+    @empty
+      <div class="px-5 py-10 text-center text-slate-500">Belum ada data.</div>
+    @endforelse
+  </div>
+
+  {{-- ✅ DESKTOP: Table --}}
+  <div class="hidden md:block overflow-x-auto">
+    <table class="w-full text-sm min-w-[980px]">
+      <thead class="bg-slate-50 text-slate-700">
+        <tr>
+          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Tanggal</th>
+          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Mesin</th>
+          <th class="px-5 py-3 text-left font-bold">Permasalahan</th>
+          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">PIC</th>
+          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Breakdown</th>
+          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Downtime</th>
+          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Waktu Input</th>
+          <th class="px-5 py-3 text-right font-bold whitespace-nowrap">Aksi</th>
+        </tr>
+      </thead>
+
+      <tbody id="repairTbody" class="divide-y divide-slate-100">
+        @forelse($logs as $l)
+          <tr data-row-id="{{ $l->id }}" class="hover:bg-slate-50">
+            <td data-col="tanggal" class="px-5 py-3 font-semibold whitespace-nowrap">
+              {{ $l->tanggal?->format('d/m/Y') }}
+            </td>
+
+            <td data-col="mesin" class="px-5 py-3 whitespace-nowrap">
+              {{ $l->mesin?->kode ?? '-' }}
+            </td>
+
+            <td data-col="permasalahan" class="px-5 py-3 text-slate-700">
+              {{ \Illuminate\Support\Str::limit($l->permasalahan, 70) }}
+            </td>
+
+            <td data-col="pic" class="px-5 py-3 whitespace-nowrap">
+              {{ $l->pic ?? '-' }}
+            </td>
+
+            <td data-col="breakdown" class="px-5 py-3 whitespace-nowrap">
+              @if($l->is_breakdown)
+                <span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200">YA</span>
+              @else
+                <span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200">TIDAK</span>
+              @endif
+            </td>
+
+            <td data-col="downtime" class="px-5 py-3 whitespace-nowrap">
+              {{ $l->downtime_minutes !== null ? ($l->downtime_minutes.' menit') : '-' }}
+            </td>
+
+            <td data-col="waktu" class="px-5 py-3 whitespace-nowrap">
+              <div class="text-xs font-semibold text-slate-800">
+                {{ optional($l->updated_at ?? $l->created_at)->timezone('Asia/Jakarta')->format('d/m/y H:i') }}
+              </div>
+            </td>
+
+            <td class="px-5 py-3 text-right whitespace-nowrap">
+              <button
+                type="button"
+                @click="openDetail({{ $l->id }})"
+                class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
+                Detail
+              </button>
+            </td>
+          </tr>
+        @empty
+          <tr><td colspan="8" class="px-5 py-10 text-center text-slate-500">Belum ada data.</td></tr>
+        @endforelse
+      </tbody>
+    </table>
+  </div>
+
+  <div class="px-5 py-4 border-t border-slate-200">
+    {{ $logs->links() }}
+  </div>
+</div>
 
     {{-- ================= MODAL DETAIL + EDIT ================= --}}
     <div x-show="open" class="fixed inset-0 z-[9999]" x-trap.noscroll="open" @keydown.escape.window="close()">
