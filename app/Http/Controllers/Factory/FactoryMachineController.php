@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
+use App\Models\Machine;
 
 class FactoryMachineController extends Controller
 {
@@ -301,14 +302,35 @@ class FactoryMachineController extends Controller
     public function update(Request $request, FactoryMachine $machine)
     {
         $validated = $request->validate([
-            'name'          => ['required','string','max:120'],
-            'location'      => ['nullable','string','max:120'],
-            'esp_device_id' => ['required','string','max:50'],
-            'nfc_uid'       => ['required','string','max:50'],
-            'status'        => ['required', Rule::in(['idle','open','in_progress','closed'])],
+            'name'          => ['required', 'string', 'max:120'],
+            'location'      => ['nullable', 'string', 'max:120'],
+            'esp_device_id' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('factory_machines', 'esp_device_id')->ignore($machine->id),
+            ],
+            'nfc_uid'       => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('factory_machines', 'nfc_uid')->ignore($machine->id),
+            ],
+            'status'        => ['required', Rule::in(['idle', 'open', 'in_progress', 'closed'])],
         ]);
 
-        $machine->update($validated);
+        DB::transaction(function () use ($machine, $validated) {
+            $oldCode = $machine->code;
+
+            $machine->update($validated);
+
+            Machine::where('kode', $oldCode)->update([
+                'nama'   => $validated['name'],
+                'lokasi' => $validated['location'] ?? null,
+            ]);
+        });
+
+        $machine->refresh();
 
         return response()->json([
             'ok' => true,
@@ -329,27 +351,41 @@ class FactoryMachineController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'code'          => ['required','string','max:50', 'unique:factory_machines,code'],
-            'name'          => ['required','string','max:120'],
-            'location'      => ['nullable','string','max:120'],
-            'esp_device_id' => ['required','string','max:50', 'unique:factory_machines,esp_device_id'],
-            'nfc_uid'       => ['required','string','max:50', 'unique:factory_machines,nfc_uid'],
-            'status'        => ['required', Rule::in(['idle','open','in_progress','closed'])],
+            'code'          => ['required', 'string', 'max:50', 'unique:factory_machines,code', 'unique:machines,kode'],
+            'name'          => ['required', 'string', 'max:120'],
+            'location'      => ['nullable', 'string', 'max:120'],
+            'esp_device_id' => ['required', 'string', 'max:50', 'unique:factory_machines,esp_device_id'],
+            'nfc_uid'       => ['required', 'string', 'max:50', 'unique:factory_machines,nfc_uid'],
+            'status'        => ['required', Rule::in(['idle', 'open', 'in_progress', 'closed'])],
+            'is_active'     => ['nullable'],
         ]);
 
-        $machine = FactoryMachine::create([
-            'code'          => $validated['code'],
-            'name'          => $validated['name'],
-            'location'      => $validated['location'] ?? null,
-            'esp_device_id' => $validated['esp_device_id'],
-            'nfc_uid'       => $validated['nfc_uid'],
-            'status'        => $validated['status'],
-            'last_alarm_at' => null,
-        ]);
+        $isActive = (bool) ($validated['is_active'] ?? false);
+
+        $machine = DB::transaction(function () use ($validated, $isActive) {
+            $factoryMachine = FactoryMachine::create([
+                'code'          => $validated['code'],
+                'name'          => $validated['name'],
+                'location'      => $validated['location'] ?? null,
+                'esp_device_id' => $validated['esp_device_id'],
+                'nfc_uid'       => $validated['nfc_uid'],
+                'status'        => $validated['status'],
+                'last_alarm_at' => null,
+            ]);
+
+            Machine::create([
+                'kode'      => $validated['code'],
+                'nama'      => $validated['name'],
+                'lokasi'    => $validated['location'] ?? null,
+                'is_active' => $isActive ? 1 : 0,
+            ]);
+
+            return $factoryMachine;
+        });
 
         return response()->json([
             'ok' => true,
-            'message' => 'Mesin berhasil ditambahkan',
+            'message' => 'Mesin berhasil ditambahkan ke factory_machines dan machines',
             'machine' => [
                 'id' => $machine->id,
                 'code' => $machine->code,
@@ -384,12 +420,19 @@ class FactoryMachineController extends Controller
     public function destroy(Request $request, FactoryMachine $machine)
     {
         $id = $machine->id;
+        $code = $machine->code;
 
-        DB::transaction(function() use ($machine){
+        DB::transaction(function () use ($machine, $code) {
             $machine->alarms()->delete();
             $machine->delete();
+
+            Machine::where('kode', $code)->delete();
         });
 
-        return response()->json(['ok'=>true,'id'=>$id,'message'=>'Mesin berhasil dihapus.']);
+        return response()->json([
+            'ok' => true,
+            'id' => $id,
+            'message' => 'Mesin berhasil dihapus.',
+        ]);
     }
 }

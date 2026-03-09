@@ -323,6 +323,14 @@
                        class="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-2 text-sm font-mono font-semibold focus:ring-2 focus:ring-blue-500/20"
                        placeholder="04A1B2C3..." />
               </div>
+
+                <div class="sm:col-span-2">
+                  <label class="inline-flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                    <input id="mcmIsActive" type="checkbox" class="rounded border-slate-300" checked>
+                    <span class="text-sm font-semibold text-slate-700">Active</span>
+                  </label>
+                </div>
+
             </div>
 
             <div class="mt-6 flex items-center justify-end gap-2">
@@ -1177,6 +1185,7 @@
         const modal = document.getElementById('machineCreateModal');
         const btnOpen = document.getElementById('btnOpenCreateMachine');
 
+        const inIsActive = document.getElementById('mcmIsActive');
         const inCode = document.getElementById('mcmCode');
         const inName = document.getElementById('mcmName');
         const inLoc  = document.getElementById('mcmLocation');
@@ -1209,6 +1218,7 @@
           if(inEsp)  inEsp.value  = '';
           if(inUid)  inUid.value  = '';
           if(inStatus) inStatus.value = 'idle';
+          if(inIsActive) inIsActive.checked = true;
         }
 
         btnOpen?.addEventListener('click', () => {
@@ -1228,14 +1238,15 @@
         btnSave?.addEventListener('click', async () => {
           const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
-          const payload = {
-            code: (inCode?.value || '').trim(),
-            name: (inName?.value || '').trim(),
-            location: (inLoc?.value || '').trim(),
-            esp_device_id: (inEsp?.value || '').trim(),
-            nfc_uid: (inUid?.value || '').trim(),
-            status: inStatus?.value || 'idle',
-          };
+            const payload = {
+              code: (inCode?.value || '').trim(),
+              name: (inName?.value || '').trim(),
+              location: (inLoc?.value || '').trim(),
+              esp_device_id: (inEsp?.value || '').trim(),
+              nfc_uid: (inUid?.value || '').trim(),
+              status: inStatus?.value || 'idle',
+              is_active: inIsActive?.checked ? 1 : 0,
+            };
 
           try{
             if(elErr){ elErr.classList.add('hidden'); elErr.textContent=''; }
