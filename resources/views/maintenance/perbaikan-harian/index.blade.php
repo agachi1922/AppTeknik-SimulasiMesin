@@ -115,6 +115,11 @@
           </div>
         </div>
 
+        <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <div class="text-slate-500 font-semibold">Shift</div>
+            <div class="text-slate-900 font-bold mt-0.5">{{ $l->shift ?? '-' }}</div>
+        </div>
+
         <div class="mt-2 text-sm text-slate-700">
           {{ \Illuminate\Support\Str::limit($l->permasalahan, 120) }}
         </div>
@@ -167,25 +172,108 @@
 
   {{-- ✅ DESKTOP: Table --}}
   <div class="hidden md:block overflow-x-auto">
+
+      @php
+        $currentSort = request('sort', 'tanggal');
+        $currentDir = request('dir', 'desc');
+
+        function sort_url($column) {
+            $currentSort = request('sort', 'tanggal');
+            $currentDir = request('dir', 'desc');
+
+            $dir = ($currentSort === $column && $currentDir === 'asc') ? 'desc' : 'asc';
+
+            return request()->fullUrlWithQuery([
+                'sort' => $column,
+                'dir' => $dir,
+                'page' => 1,
+            ]);
+        }
+
+        function sort_icon($column) {
+            $currentSort = request('sort', 'tanggal');
+            $currentDir = request('dir', 'desc');
+
+            if ($currentSort !== $column) {
+                return '↕';
+            }
+
+            return $currentDir === 'asc' ? '↑' : '↓';
+        }
+    @endphp
+
     <table class="w-full text-sm min-w-[980px]">
-      <thead class="bg-slate-50 text-slate-700">
-        <tr>
-          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Tanggal</th>
-          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Mesin</th>
-          <th class="px-5 py-3 text-left font-bold">Permasalahan</th>
-          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">PIC</th>
-          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Breakdown</th>
-          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Downtime</th>
-          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Waktu Input</th>
-          <th class="px-5 py-3 text-right font-bold whitespace-nowrap">Aksi</th>
-        </tr>
-      </thead>
+        <thead class="bg-slate-50 text-slate-700">
+            <tr>
+                <th class="px-5 py-3 text-left font-bold whitespace-nowrap">
+                    <a href="{{ sort_url('tanggal') }}" class="inline-flex items-center gap-2 hover:text-slate-900">
+                        Tanggal
+                        <span class="text-xs">{{ sort_icon('tanggal') }}</span>
+                    </a>
+                </th>
+
+                <th class="px-5 py-3 text-left font-bold whitespace-nowrap">
+                    <a href="{{ sort_url('shift') }}" class="inline-flex items-center gap-2 hover:text-slate-900">
+                        Shift
+                        <span class="text-xs">{{ sort_icon('shift') }}</span>
+                    </a>
+                </th>
+
+                <th class="px-5 py-3 text-left font-bold whitespace-nowrap">
+                    <a href="{{ sort_url('mesin') }}" class="inline-flex items-center gap-2 hover:text-slate-900">
+                        Mesin
+                        <span class="text-xs">{{ sort_icon('mesin') }}</span>
+                    </a>
+                </th>
+
+                <th class="px-5 py-3 text-left font-bold">
+                    <a href="{{ sort_url('permasalahan') }}" class="inline-flex items-center gap-2 hover:text-slate-900">
+                        Permasalahan
+                        <span class="text-xs">{{ sort_icon('permasalahan') }}</span>
+                    </a>
+                </th>
+
+                <th class="px-5 py-3 text-left font-bold whitespace-nowrap">
+                    <a href="{{ sort_url('pic') }}" class="inline-flex items-center gap-2 hover:text-slate-900">
+                        PIC
+                        <span class="text-xs">{{ sort_icon('pic') }}</span>
+                    </a>
+                </th>
+
+                <th class="px-5 py-3 text-left font-bold whitespace-nowrap">
+                    <a href="{{ sort_url('breakdown') }}" class="inline-flex items-center gap-2 hover:text-slate-900">
+                        Breakdown
+                        <span class="text-xs">{{ sort_icon('breakdown') }}</span>
+                    </a>
+                </th>
+
+                <th class="px-5 py-3 text-left font-bold whitespace-nowrap">
+                    <a href="{{ sort_url('downtime') }}" class="inline-flex items-center gap-2 hover:text-slate-900">
+                        Downtime
+                        <span class="text-xs">{{ sort_icon('downtime') }}</span>
+                    </a>
+                </th>
+
+                <th class="px-5 py-3 text-left font-bold whitespace-nowrap">
+                    <a href="{{ sort_url('waktu') }}" class="inline-flex items-center gap-2 hover:text-slate-900">
+                        Waktu Input
+                        <span class="text-xs">{{ sort_icon('waktu') }}</span>
+                    </a>
+                </th>
+
+                <th class="px-5 py-3 text-right font-bold whitespace-nowrap">Aksi</th>
+            </tr>
+        </thead>
 
       <tbody id="repairTbody" class="divide-y divide-slate-100">
         @forelse($logs as $l)
           <tr data-row-id="{{ $l->id }}" class="hover:bg-slate-50">
             <td data-col="tanggal" class="px-5 py-3 font-semibold whitespace-nowrap">
               {{ $l->tanggal?->format('d/m/Y') }}
+            </td>
+
+            <td data-col="shift" class="px-5 py-3 whitespace-nowrap">
+                {{ $l->shift ?? '-' }}
             </td>
 
             <td data-col="mesin" class="px-5 py-3 whitespace-nowrap">
@@ -228,7 +316,7 @@
             </td>
           </tr>
         @empty
-          <tr><td colspan="8" class="px-5 py-10 text-center text-slate-500">Belum ada data.</td></tr>
+          <tr><td colspan="9" class="px-5 py-10 text-center text-slate-500">Belum ada data.</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -270,7 +358,13 @@
             <template x-if="mode==='view'">
               <div class="space-y-6">
 
-                <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+                <div class="md:col-span-3 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+
+                  <div class="md:col-span-1 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-wide">Shift</div>
+                    <div class="mt-2 text-sm font-semibold text-slate-900" x-text="form.shift || '-'"></div>
+                  </div>
+
                   <div class="md:col-span-2 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
                     <div class="text-xs font-bold text-slate-500 uppercase tracking-wide">PIC</div>
                     <div class="mt-2 text-sm font-semibold text-slate-900" x-text="form.pic || '-'"></div>
@@ -344,6 +438,18 @@
                     <input type="date" x-model="form.tanggal"
                            class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
                   </div>
+
+                 <div>
+                    <label class="text-sm font-semibold text-slate-700">Shift</label>
+                    <select x-model="form.shift"
+                            class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                        <option value="">Pilih Shift</option>
+                        <option value="I">I</option>
+                        <option value="II">II</option>
+                        <option value="III">III</option>
+                        <option value="IV">IV</option>
+                    </select>
+                </div>
 
                   <div>
                     <label class="text-sm font-semibold text-slate-700">Mesin</label>
@@ -450,6 +556,18 @@
                        class="mt-2 w-full rounded-xl border px-3 py-2">
               </div>
 
+            <div>
+                <label class="text-sm font-semibold">Shift</label>
+                <select x-model="createForm.shift"
+                        class="mt-2 w-full rounded-xl border px-3 py-2">
+                    <option value="">Pilih Shift</option>
+                    <option value="I">I</option>
+                    <option value="II">II</option>
+                    <option value="III">III</option>
+                    <option value="IV">IV</option>
+                </select>
+            </div>
+
               <div>
                 <label class="text-sm font-semibold">Mesin</label>
                 <select x-model="createForm.mesin_id"
@@ -516,7 +634,7 @@
 
   </div>
 
-    <script>
+     <script>
     function repairModal() {
       const csrf = () => document.querySelector('meta[name=csrf-token]')?.content || '';
 
@@ -549,19 +667,23 @@
           .replaceAll("'", '&#039;');
       };
 
-      const badgeBreakdownHtml = (isBreakdown) => {
+      const badgeBreakdownHtml = (isBreakdown, mobile = false) => {
         if (isBreakdown) {
-          return `<span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200">YA</span>`;
+          return mobile
+            ? `<span class="inline-flex px-2 py-1 rounded-lg text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">YA</span>`
+            : `<span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200">YA</span>`;
         }
-        return `<span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200">TIDAK</span>`;
+
+        return mobile
+          ? `<span class="inline-flex px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-50 text-slate-700 border border-slate-200">TIDAK</span>`
+          : `<span class="inline-flex px-2 py-1 rounded-lg text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200">TIDAK</span>`;
       };
 
       const nowWaktuView = () => {
-        // tampil "d/m/y H:i" sederhana (tanpa detik)
         const d = new Date();
-        const pad = (n) => String(n).padStart(2,'0');
+        const pad = (n) => String(n).padStart(2, '0');
         const dd = pad(d.getDate());
-        const mm = pad(d.getMonth()+1);
+        const mm = pad(d.getMonth() + 1);
         const yy = String(d.getFullYear()).slice(-2);
         const HH = pad(d.getHours());
         const ii = pad(d.getMinutes());
@@ -569,19 +691,17 @@
       };
 
       return {
-        /* ================= STATE ================= */
         open: false,
         createOpen: false,
-        mode: 'view', // view | edit
+        mode: 'view',
         id: null,
         meta: '',
         printUrl: null,
-
         mesinKode: '-',
 
-        /* ================= FORM (DETAIL / EDIT) ================= */
         form: {
           tanggal: '',
+          shift: '',
           mesin_id: '',
           pic: '',
           sparepart: '',
@@ -593,9 +713,9 @@
           downtime_minutes: null,
         },
 
-        /* ================= FORM CREATE ================= */
         createForm: {
           tanggal: toYMD(new Date()),
+          shift: '',
           mesin_id: '',
           pic: '',
           sparepart: '',
@@ -607,7 +727,6 @@
           downtime_minutes: null,
         },
 
-        /* ================= TOAST ================= */
         toast: {
           show: false,
           message: '',
@@ -626,7 +745,6 @@
           }, duration);
         },
 
-        /* ================= HELPERS UI PATCH ================= */
         getMesinLabelFromSelect(mesinId) {
           try {
             const allSelects = document.querySelectorAll('select');
@@ -640,41 +758,94 @@
 
         patchRowUI(id, payload) {
           if (!id) return;
-          const tr = document.querySelector(`[data-row-id="${id}"]`);
-          if (!tr) return;
 
-          const colTanggal = tr.querySelector('[data-col="tanggal"]');
-          const colMesin = tr.querySelector('[data-col="mesin"]');
-          const colPerm = tr.querySelector('[data-col="permasalahan"]');
-          const colPic = tr.querySelector('[data-col="pic"]');
-          const colBreak = tr.querySelector('[data-col="breakdown"]');
-          const colDown = tr.querySelector('[data-col="downtime"]');
-          const colWaktu = tr.querySelector('[data-col="waktu"]');
+          const nodes = document.querySelectorAll(`[data-row-id="${id}"]`);
+          if (!nodes.length) return;
 
-          if (colTanggal) colTanggal.textContent = ymdToDMY(toYMD(payload.tanggal));
-          if (colMesin && payload.mesin_label) colMesin.textContent = payload.mesin_label;
+          const tanggalView = ymdToDMY(toYMD(payload.tanggal));
+          const shift = payload.shift || '-';
+          const mesinLabel = payload.mesin_label || '-';
+          const pic = (payload.pic || '').trim() || '-';
+          const downtime = payload.downtime_minutes !== null && payload.downtime_minutes !== ''
+            ? `${payload.downtime_minutes} menit`
+            : '-';
+          const waktuView = payload.waktu_view || nowWaktuView();
 
-          if (colPerm) colPerm.textContent = limitText(payload.permasalahan || '', 70);
-          if (colPic) colPic.textContent = (payload.pic || '').trim() ? payload.pic.trim() : '-';
+          nodes.forEach((node) => {
+            // DESKTOP TABLE
+            if (node.tagName === 'TR') {
+              const colTanggal = node.querySelector('[data-col="tanggal"]');
+              const colShift = node.querySelector('[data-col="shift"]');
+              const colMesin = node.querySelector('[data-col="mesin"]');
+              const colPerm = node.querySelector('[data-col="permasalahan"]');
+              const colPic = node.querySelector('[data-col="pic"]');
+              const colBreak = node.querySelector('[data-col="breakdown"]');
+              const colDown = node.querySelector('[data-col="downtime"]');
+              const colWaktu = node.querySelector('[data-col="waktu"]');
 
-          if (colBreak) colBreak.innerHTML = badgeBreakdownHtml(!!payload.is_breakdown);
+              if (colTanggal) colTanggal.textContent = tanggalView;
+              if (colShift) colShift.textContent = shift;
+              if (colMesin) colMesin.textContent = mesinLabel;
+              if (colPerm) colPerm.textContent = limitText(payload.permasalahan || '', 70);
+              if (colPic) colPic.textContent = pic;
+              if (colBreak) colBreak.innerHTML = badgeBreakdownHtml(!!payload.is_breakdown, false);
+              if (colDown) colDown.textContent = downtime;
+              if (colWaktu) {
+                colWaktu.innerHTML = `<div class="text-xs font-semibold text-slate-800">${escapeHtml(waktuView)}</div>`;
+              }
+            }
 
-          if (colDown) {
-            colDown.textContent = payload.downtime_minutes !== null && payload.downtime_minutes !== ''
-              ? `${payload.downtime_minutes} menit`
-              : '-';
-          }
+            // MOBILE CARD
+            if (node.tagName === 'DIV') {
+              const top = node.querySelector('.flex.items-start.justify-between.gap-3');
+              if (top) {
+                const mesinEl = top.children[0];
+                const tanggalEl = top.children[1];
+                if (mesinEl) mesinEl.textContent = mesinLabel;
+                if (tanggalEl) tanggalEl.textContent = tanggalView;
+              }
 
-          if (colWaktu) {
-            colWaktu.innerHTML = `<div class="text-xs font-semibold text-slate-800">${escapeHtml(payload.waktu_view || nowWaktuView())}</div>`;
-          }
+              const shiftBlock = node.children[1];
+              if (shiftBlock) {
+                const shiftVal = shiftBlock.querySelector('.text-slate-900.font-bold.mt-0\\.5');
+                if (shiftVal) shiftVal.textContent = shift;
+              }
+
+              const problemEl = node.querySelector('.mt-2.text-sm.text-slate-700');
+              if (problemEl) {
+                problemEl.textContent = limitText(payload.permasalahan || '', 120);
+              }
+
+              const blocks = node.querySelectorAll('.mt-3.grid.grid-cols-2.gap-2.text-xs > div');
+
+              if (blocks[0]) {
+                const val = blocks[0].querySelector('.text-slate-900.font-bold.mt-0\\.5');
+                if (val) val.textContent = pic;
+              }
+
+              if (blocks[1]) {
+                const val = blocks[1].querySelector('.text-slate-900.font-bold.mt-0\\.5');
+                if (val) val.textContent = downtime;
+              }
+
+              if (blocks[2]) {
+                const val = blocks[2].querySelector('.mt-0\\.5');
+                if (val) val.innerHTML = badgeBreakdownHtml(!!payload.is_breakdown, true);
+              }
+
+              if (blocks[3]) {
+                const val = blocks[3].querySelector('.text-slate-900.font-bold.mt-0\\.5');
+                if (val) val.textContent = waktuView;
+              }
+            }
+          });
         },
 
         prependRowUI(row) {
           const tbody = document.getElementById('repairTbody');
           if (!tbody || !row?.id) return;
 
-          if (document.querySelector(`[data-row-id="${row.id}"]`)) return;
+          if (document.querySelector(`tr[data-row-id="${row.id}"]`)) return;
 
           const tr = document.createElement('tr');
           tr.className = 'hover:bg-slate-50';
@@ -684,14 +855,15 @@
           const waktuView = row.waktu_view || nowWaktuView();
 
           tr.innerHTML = `
-            <td data-col="tanggal" class="px-5 py-3 font-semibold">${escapeHtml(ymdToDMY(row.tanggal))}</td>
-            <td data-col="mesin" class="px-5 py-3">${escapeHtml(mesinLabel)}</td>
+            <td data-col="tanggal" class="px-5 py-3 font-semibold whitespace-nowrap">${escapeHtml(ymdToDMY(row.tanggal))}</td>
+            <td data-col="shift" class="px-5 py-3 whitespace-nowrap">${escapeHtml(row.shift || '-')}</td>
+            <td data-col="mesin" class="px-5 py-3 whitespace-nowrap">${escapeHtml(mesinLabel)}</td>
             <td data-col="permasalahan" class="px-5 py-3 text-slate-700">${escapeHtml(limitText(row.permasalahan || '', 70))}</td>
-            <td data-col="pic" class="px-5 py-3">${escapeHtml((row.pic || '').trim() || '-')}</td>
-            <td data-col="breakdown" class="px-5 py-3">${badgeBreakdownHtml(!!row.is_breakdown)}</td>
-            <td data-col="downtime" class="px-5 py-3">${row.downtime_minutes !== null && row.downtime_minutes !== '' ? escapeHtml(row.downtime_minutes + ' menit') : '-'}</td>
-            <td data-col="waktu" class="px-5 py-3"><div class="text-xs font-semibold text-slate-800">${escapeHtml(waktuView)}</div></td>
-            <td class="px-5 py-3 text-right">
+            <td data-col="pic" class="px-5 py-3 whitespace-nowrap">${escapeHtml((row.pic || '').trim() || '-')}</td>
+            <td data-col="breakdown" class="px-5 py-3 whitespace-nowrap">${badgeBreakdownHtml(!!row.is_breakdown, false)}</td>
+            <td data-col="downtime" class="px-5 py-3 whitespace-nowrap">${row.downtime_minutes !== null && row.downtime_minutes !== '' ? escapeHtml(row.downtime_minutes + ' menit') : '-'}</td>
+            <td data-col="waktu" class="px-5 py-3 whitespace-nowrap"><div class="text-xs font-semibold text-slate-800">${escapeHtml(waktuView)}</div></td>
+            <td class="px-5 py-3 text-right whitespace-nowrap">
               <button type="button"
                 class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
                 Detail
@@ -704,11 +876,9 @@
         },
 
         removeRowUI(id) {
-          const tr = document.querySelector(`[data-row-id="${id}"]`);
-          if (tr) tr.remove();
+          document.querySelectorAll(`[data-row-id="${id}"]`).forEach(el => el.remove());
         },
 
-        /* ================= DOWNTIME CALC ================= */
         calcDowntime(which = 'edit') {
           const f = which === 'create' ? this.createForm : this.form;
 
@@ -723,7 +893,6 @@
           f.downtime_minutes = e > s ? Math.round((e - s) / 60000) : null;
         },
 
-        /* ================= OPEN DETAIL ================= */
         async openDetail(id) {
           try {
             const res = await fetch(`/maintenance/laporan-perbaikan-harian/${id}/json`, {
@@ -743,6 +912,7 @@
 
             this.form = {
               tanggal: toYMD(d.tanggal ?? ''),
+              shift: d.shift ?? '',
               mesin_id: (d.mesin_id ?? '') + '',
               pic: d.pic ?? '',
               sparepart: d.sparepart ?? '',
@@ -763,10 +933,10 @@
           }
         },
 
-        /* ================= OPEN CREATE ================= */
         openCreate() {
           this.createForm = {
             tanggal: toYMD(new Date()),
+            shift: '',
             mesin_id: '',
             pic: '',
             sparepart: '',
@@ -784,7 +954,6 @@
           this.createOpen = false;
         },
 
-        /* ================= CLOSE DETAIL ================= */
         close() {
           this.open = false;
           this.mode = 'view';
@@ -794,11 +963,12 @@
           this.mesinKode = '-';
         },
 
-        /* ================= SUBMIT UPDATE (NO RELOAD) ================= */
         async submit() {
           if (!this.id) return;
 
           try {
+            this.calcDowntime('edit');
+
             const res = await fetch(`/maintenance/laporan-perbaikan-harian/${this.id}`, {
               method: 'PUT',
               headers: {
@@ -821,28 +991,27 @@
               throw new Error(json?.message || `Update gagal (HTTP ${res.status})`);
             }
 
-            // patch row tabel
-            const mesinLabel = this.getMesinLabelFromSelect(this.form.mesin_id);
+            const updated = json?.data || {};
+            const mesinLabel = updated.mesin_label || json?.mesin_label || this.getMesinLabelFromSelect(this.form.mesin_id);
+
             this.patchRowUI(this.id, {
               ...this.form,
+              ...updated,
               mesin_label: mesinLabel,
               waktu_view: json?.waktu_view || nowWaktuView(),
             });
 
-            // tutup modal
-            this.close();
+            this.meta = `${this.form.tanggal || '-'} • Mesin: ${mesinLabel || '-'}`;
+            this.mode = 'view';
 
-            this.notify('Perbaikan harian berhasil diperbarui.', 'success');
-
+            this.notify(json?.message || 'Perbaikan harian berhasil diperbarui.', 'success');
           } catch (e) {
             this.notify(e.message || 'Update gagal. Cek route / server.', 'error');
           }
         },
 
-        /* ================= SUBMIT CREATE (NO RELOAD) ================= */
         async submitCreate() {
           try {
-            // hitung downtime create kalau user isi
             this.calcDowntime('create');
 
             const res = await fetch(`/maintenance/laporan-perbaikan-harian`, {
@@ -867,12 +1036,11 @@
               throw new Error(json?.message || `Gagal simpan (HTTP ${res.status})`);
             }
 
-            // tambah row baru
-            // disarankan backend kirim json.data: {id,tanggal,permasalahan,pic,is_breakdown,downtime_minutes,mesin_label,waktu_view}
             const mesinLabel = this.getMesinLabelFromSelect(this.createForm.mesin_id);
             const row = json?.data || {
               id: json?.id,
               tanggal: this.createForm.tanggal,
+              shift: this.createForm.shift,
               mesin_label: mesinLabel,
               permasalahan: this.createForm.permasalahan,
               pic: this.createForm.pic,
@@ -881,22 +1049,20 @@
               waktu_view: nowWaktuView(),
             };
 
-            // pastikan minimal ada id
             if (row?.id) {
               if (!row.mesin_label) row.mesin_label = mesinLabel;
               if (!row.waktu_view) row.waktu_view = nowWaktuView();
+              if (!row.shift) row.shift = this.createForm.shift;
               this.prependRowUI(row);
             }
 
             this.closeCreate();
             this.notify('Perbaikan harian berhasil ditambahkan.', 'success');
-
           } catch (e) {
             this.notify(e.message || 'Gagal menyimpan data.', 'error');
           }
         },
 
-        /* ================= DELETE (NO RELOAD) ================= */
         async deleteLog() {
           if (!this.id) return;
           if (!confirm('Yakin mau hapus data perbaikan harian ini?')) return;
@@ -919,9 +1085,7 @@
             const deletedId = this.id;
             this.close();
             this.removeRowUI(deletedId);
-
             this.notify('Data perbaikan harian berhasil dihapus.', 'success');
-
           } catch (e) {
             this.notify(e.message || 'Delete gagal. Cek route / server.', 'error');
           }

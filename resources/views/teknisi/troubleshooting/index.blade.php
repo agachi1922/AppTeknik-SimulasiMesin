@@ -94,50 +94,110 @@
       </div>
     </form>
 
-    {{-- TABLE --}}
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-      <table class="w-full text-sm">
-        <thead class="bg-slate-50 text-slate-700">
-          <tr>
-            <th class="px-5 py-3 text-left font-bold">Tanggal</th>
-            <th class="px-5 py-3 text-left font-bold">Mesin</th>
-            <th class="px-5 py-3 text-left font-bold">Permasalahan</th>
-            <th class="px-5 py-3 text-left font-bold">PIC</th>
-            <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Waktu Input</th>
-            <th class="px-5 py-3 text-right font-bold">Aksi</th>
-          </tr>
-        </thead>
+{{-- TABLE (Desktop) + CARD (Mobile) --}}
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
 
-         <tbody id="logsTbody" class="divide-y divide-slate-100">
-          @forelse($logs as $l)
-            <tr data-row-id="{{ $l->id }}" class="hover:bg-slate-50">
-              <td data-col="tanggal" class="px-5 py-3 font-semibold">{{ $l->tanggal?->format('d/m/Y') }}</td>
-              <td data-col="mesin" class="px-5 py-3">{{ $l->mesin?->kode ?? '-' }}</td>
-              <td data-col="permasalahan" class="px-5 py-3 text-slate-700">{{ \Illuminate\Support\Str::limit($l->permasalahan, 70) }}</td>
-              <td data-col="pic" class="px-5 py-3">{{ $l->pic ?? '-' }}</td>
-              <td data-col="created_at" class="px-5 py-3 whitespace-nowrap text-xs font-semibold text-slate-800">
-                {{ optional($l->created_at)->timezone('Asia/Jakarta')->format('d/m/y H:i') }}
-              </td>
-              <td class="px-5 py-3 text-right">
-                <button type="button" @click="openDetail({{ $l->id }})" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
-                  Detail
-                </button>
-              </td>
-            </tr>
-          @empty
-            <tr>
-              <td colspan="6" class="px-5 py-10 text-center text-slate-500">
-                Belum ada data.
-              </td>
-            </tr>
-          @endforelse
-        </tbody>
-      </table>
+  {{-- ✅ MOBILE: Card list --}}
+  <div class="md:hidden divide-y divide-slate-100">
+    @forelse($logs as $l)
+      <div class="p-4" data-row-id="{{ $l->id }}">
+        <div class="flex items-start justify-between gap-3">
+          <div class="font-bold text-slate-900">
+            {{ $l->mesin?->kode ?? '-' }}
+          </div>
+          <div class="text-xs font-semibold text-slate-600 whitespace-nowrap">
+            {{ $l->tanggal?->format('d/m/Y') }}
+          </div>
+        </div>
 
-      <div class="px-5 py-4 border-t border-slate-200">
-        {{ $logs->links() }}
+        <div class="mt-2 text-sm text-slate-700">
+          {{ \Illuminate\Support\Str::limit($l->permasalahan, 140) }}
+        </div>
+
+        <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <div class="text-slate-500 font-semibold">PIC</div>
+            <div class="text-slate-900 font-bold mt-0.5">{{ $l->pic ?? '-' }}</div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <div class="text-slate-500 font-semibold">Waktu Input</div>
+            <div class="text-slate-900 font-bold mt-0.5 whitespace-nowrap">
+              {{ optional($l->created_at)->timezone('Asia/Jakarta')->format('d/m/y H:i') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 flex justify-end">
+          <button
+            type="button"
+            @click="openDetail({{ $l->id }})"
+            class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold hover:bg-slate-50">
+            Detail
+          </button>
+        </div>
       </div>
-    </div>
+    @empty
+      <div class="px-5 py-10 text-center text-slate-500">Belum ada data.</div>
+    @endforelse
+  </div>
+
+  {{-- ✅ DESKTOP: Table --}}
+  <div class="hidden md:block overflow-x-auto">
+    <table class="w-full text-sm min-w-[860px]">
+      <thead class="bg-slate-50 text-slate-700">
+        <tr>
+          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Tanggal</th>
+          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Mesin</th>
+          <th class="px-5 py-3 text-left font-bold">Permasalahan</th>
+          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">PIC</th>
+          <th class="px-5 py-3 text-left font-bold whitespace-nowrap">Waktu Input</th>
+          <th class="px-5 py-3 text-right font-bold whitespace-nowrap">Aksi</th>
+        </tr>
+      </thead>
+
+      <tbody id="logsTbody" class="divide-y divide-slate-100">
+        @forelse($logs as $l)
+          <tr data-row-id="{{ $l->id }}" class="hover:bg-slate-50">
+            <td data-col="tanggal" class="px-5 py-3 font-semibold whitespace-nowrap">
+              {{ $l->tanggal?->format('d/m/Y') }}
+            </td>
+            <td data-col="mesin" class="px-5 py-3 whitespace-nowrap">
+              {{ $l->mesin?->kode ?? '-' }}
+            </td>
+            <td data-col="permasalahan" class="px-5 py-3 text-slate-700">
+              {{ \Illuminate\Support\Str::limit($l->permasalahan, 70) }}
+            </td>
+            <td data-col="pic" class="px-5 py-3 whitespace-nowrap">
+              {{ $l->pic ?? '-' }}
+            </td>
+            <td data-col="created_at" class="px-5 py-3 whitespace-nowrap text-xs font-semibold text-slate-800">
+              {{ optional($l->created_at)->timezone('Asia/Jakarta')->format('d/m/y H:i') }}
+            </td>
+            <td class="px-5 py-3 text-right whitespace-nowrap">
+              <button
+                type="button"
+                @click="openDetail({{ $l->id }})"
+                class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">
+                Detail
+              </button>
+            </td>
+          </tr>
+        @empty
+          <tr>
+            <td colspan="6" class="px-5 py-10 text-center text-slate-500">
+              Belum ada data.
+            </td>
+          </tr>
+        @endforelse
+      </tbody>
+    </table>
+  </div>
+
+  <div class="px-5 py-4 border-t border-slate-200">
+    {{ $logs->links() }}
+  </div>
+</div>
 
     {{-- ================= MODAL (DETAIL + EDIT) ================= --}}
     <div x-show="open" class="fixed inset-0 z-50" x-trap.noscroll="open" @keydown.escape.window="close()">

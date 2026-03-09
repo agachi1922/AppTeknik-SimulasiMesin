@@ -10,35 +10,72 @@ use Carbon\Carbon;
 
 class PerbaikanHarianController extends Controller
 {
-  public function index(Request $request)
-  {
-    $q = $request->get('q');
-    $qTanggal = $request->get('tanggal');
-    $qMesin = $request->get('mesin_id');
-    $qBreakdown = $request->get('breakdown'); // 1/0/null
+    public function index(Request $request)
+    {
+        $q = $request->get('q');
+        $qTanggal = $request->get('tanggal');
+        $qMesin = $request->get('mesin_id');
+        $qBreakdown = $request->get('breakdown');
 
-    $mesins = Machine::orderBy('kode')->get();
+        $sort = $request->get('sort', 'tanggal');
+        $dir = strtolower($request->get('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
 
-    $logs = MaintenanceRepairLog::with('mesin')
-      ->when($q, function ($qq) use ($q) {
-        $qq->where(function ($w) use ($q) {
-          $w->where('permasalahan', 'like', "%{$q}%")
-            ->orWhere('perbaikan', 'like', "%{$q}%")
-            ->orWhere('pic', 'like', "%{$q}%")
-            ->orWhere('sparepart', 'like', "%{$q}%")
-            ->orWhere('catatan', 'like', "%{$q}%");
-        });
-      })
-      ->when($qTanggal, fn($qq) => $qq->whereDate('tanggal', $qTanggal))
-      ->when($qMesin, fn($qq) => $qq->where('mesin_id', $qMesin))
-      ->when($qBreakdown !== null && $qBreakdown !== '', fn($qq) => $qq->where('is_breakdown', (bool)$qBreakdown))
-      ->latest('tanggal')
-      ->latest('id')
-      ->paginate(15)
-      ->withQueryString();
+        $allowedSorts = [
+            'tanggal' => 'tanggal',
+            'mesin' => 'mesin',
+            'permasalahan' => 'permasalahan',
+            'pic' => 'pic',
+            'breakdown' => 'is_breakdown',
+            'downtime' => 'downtime_minutes',
+            'waktu' => 'updated_at',
+        ];
 
-    return view('maintenance.perbaikan-harian.index', compact('logs','mesins','q','qTanggal','qMesin','qBreakdown'));
-  }
+        if (! array_key_exists($sort, $allowedSorts)) {
+            $sort = 'tanggal';
+        }
+
+        $mesins = Machine::orderBy('kode')->get();
+
+        $logs = MaintenanceRepairLog::with('mesin')
+            ->when($q, function ($qq) use ($q) {
+                $qq->where(function ($w) use ($q) {
+                    $w->where('permasalahan', 'like', "%{$q}%")
+                        ->orWhere('perbaikan', 'like', "%{$q}%")
+                        ->orWhere('pic', 'like', "%{$q}%")
+                        ->orWhere('sparepart', 'like', "%{$q}%")
+                        ->orWhere('catatan', 'like', "%{$q}%");
+                });
+            })
+            ->when($qTanggal, fn($qq) => $qq->whereDate('tanggal', $qTanggal))
+            ->when($qMesin, fn($qq) => $qq->where('mesin_id', $qMesin))
+            ->when(
+                $qBreakdown !== null && $qBreakdown !== '',
+                fn($qq) => $qq->where('is_breakdown', (bool) $qBreakdown)
+            );
+
+        if ($sort === 'mesin') {
+            $logs->leftJoin('machines', 'maintenance_repair_logs.mesin_id', '=', 'machines.id')
+                ->select('maintenance_repair_logs.*')
+                ->orderBy('machines.kode', $dir)
+                ->orderBy('maintenance_repair_logs.id', 'desc');
+        } else {
+            $logs->orderBy($allowedSorts[$sort], $dir)
+                ->orderBy('id', 'desc');
+        }
+
+        $logs = $logs->paginate(15)->withQueryString();
+
+        return view('maintenance.perbaikan-harian.index', compact(
+            'logs',
+            'mesins',
+            'q',
+            'qTanggal',
+            'qMesin',
+            'qBreakdown',
+            'sort',
+            'dir'
+        ));
+    }
 
   public function create()
   {
@@ -49,16 +86,17 @@ class PerbaikanHarianController extends Controller
   public function store(Request $request)
   {
     $data = $request->validate([
-      'tanggal' => ['required','date'],
-      'mesin_id' => ['nullable','integer'],
-      'permasalahan' => ['required','string','min:5'],
-      'perbaikan' => ['nullable','string'],
-      'pic' => ['nullable','string','max:100'],
-      'sparepart' => ['nullable','string'],
-      'is_breakdown' => ['nullable'],
-      'downtime_start' => ['nullable','date'],
-      'downtime_end' => ['nullable','date'],
-      'catatan' => ['nullable','string'],
+        'tanggal' => ['required','date'],
+        'shift' => ['nullable', 'in:I,II,III,IV'],
+        'mesin_id' => ['nullable','integer'],
+        'permasalahan' => ['required','string','min:5'],
+        'perbaikan' => ['nullable','string'],
+        'pic' => ['nullable','string','max:100'],
+        'sparepart' => ['nullable','string'],
+        'is_breakdown' => ['nullable'],
+        'downtime_start' => ['nullable','date'],
+        'downtime_end' => ['nullable','date'],
+        'catatan' => ['nullable','string'],
     ]);
 
     $data['is_breakdown'] = (bool) $request->input('is_breakdown');
@@ -85,6 +123,7 @@ class PerbaikanHarianController extends Controller
         'data' => [
           'id' => $log->id,
           'tanggal' => optional($log->tanggal)->toDateString(),
+          'shift' => $log->shift,
           'mesin_id' => $log->mesin_id,
           'mesin_label' => $log->mesin ? ($log->mesin->kode . ($log->mesin->nama ? ' — '.$log->mesin->nama : '')) : '-',
           'pic' => $log->pic,
@@ -115,6 +154,7 @@ class PerbaikanHarianController extends Controller
       return response()->json([
         'id' => $log->id,
         'tanggal' => optional($log->tanggal)->toDateString(),
+        'shift' => $log->shift,
         'mesin' => $log->mesin ? [
           'id' => $log->mesin->id,
           'kode' => $log->mesin->kode,
@@ -142,16 +182,17 @@ class PerbaikanHarianController extends Controller
   public function update(Request $request, MaintenanceRepairLog $log)
   {
     $data = $request->validate([
-      'tanggal' => ['required','date'],
-      'mesin_id' => ['nullable','integer'],
-      'permasalahan' => ['required','string','min:5'],
-      'perbaikan' => ['nullable','string'],
-      'pic' => ['nullable','string','max:100'],
-      'sparepart' => ['nullable','string'],
-      'is_breakdown' => ['nullable'],
-      'downtime_start' => ['nullable','date'],
-      'downtime_end' => ['nullable','date'],
-      'catatan' => ['nullable','string'],
+        'tanggal' => ['required','date'],
+        'shift' => ['nullable', 'in:I,II,III,IV'],
+        'mesin_id' => ['nullable','integer'],
+        'permasalahan' => ['required','string','min:5'],
+        'perbaikan' => ['nullable','string'],
+        'pic' => ['nullable','string','max:100'],
+        'sparepart' => ['nullable','string'],
+        'is_breakdown' => ['nullable'],
+        'downtime_start' => ['nullable','date'],
+        'downtime_end' => ['nullable','date'],
+        'catatan' => ['nullable','string'],
     ]);
 
     $data['is_breakdown'] = (bool) $request->input('is_breakdown');
@@ -167,12 +208,30 @@ class PerbaikanHarianController extends Controller
     $log->load('mesin');
 
     if ($request->expectsJson()) {
-      return response()->json([
-        'ok' => true,
-        'message' => 'Perbaikan harian berhasil diperbarui.',
-        'waktu_view' => optional($log->updated_at ?? $log->created_at)->timezone('Asia/Jakarta')->format('d/m/y H:i'),
-        'mesin_label' => $log->mesin ? ($log->mesin->kode . ($log->mesin->nama ? ' — '.$log->mesin->nama : '')) : '-',
-      ]);
+        return response()->json([
+            'ok' => true,
+            'message' => 'Perbaikan harian berhasil diperbarui.',
+            'waktu_view' => optional($log->updated_at ?? $log->created_at)
+                ->timezone('Asia/Jakarta')
+                ->format('d/m/y H:i'),
+            'data' => [
+                'id' => $log->id,
+                'tanggal' => optional($log->tanggal)->toDateString(),
+                'shift' => $log->shift,
+                'mesin_id' => $log->mesin_id,
+                'mesin_label' => $log->mesin
+                    ? ($log->mesin->kode . ($log->mesin->nama ? ' — '.$log->mesin->nama : ''))
+                    : '-',
+                'pic' => $log->pic,
+                'sparepart' => $log->sparepart,
+                'permasalahan' => $log->permasalahan,
+                'perbaikan' => $log->perbaikan,
+                'is_breakdown' => (bool) $log->is_breakdown,
+                'downtime_start' => $log->downtime_start ? $log->downtime_start->format('Y-m-d\TH:i') : null,
+                'downtime_end' => $log->downtime_end ? $log->downtime_end->format('Y-m-d\TH:i') : null,
+                'downtime_minutes' => $log->downtime_minutes,
+            ],
+        ]);
     }
 
     return redirect()->route('maintenance.perbaikan-harian.show', $log)

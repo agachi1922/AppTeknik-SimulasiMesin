@@ -9,7 +9,7 @@ class MaintenanceRepairLog extends Model
   protected $table = 'maintenance_repair_logs';
 
   protected $fillable = [
-    'tanggal','mesin_id',
+    'tanggal','shift','mesin_id',
     'permasalahan','perbaikan',
     'pic','sparepart',
     'is_breakdown','downtime_start','downtime_end','downtime_minutes',
