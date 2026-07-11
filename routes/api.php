@@ -16,7 +16,7 @@ Route::post('/device/events', [DeviceEventController::class, 'store']);
 
 // kalau kamu juga pakai ingest /alarm (opsional)
 Route::post('/alarm', [AlarmIngestController::class, 'ingest']);
-Route::post('/api/factory/ping', [FactoryPingController::class, 'ping']);
+// Route::post('/api/factory/ping', [FactoryPingController::class, 'ping']);
 
 // ====== DEVICE COMMANDS (Laravel -> ESP receiver) ======
 // pakai SATU set route, SATU controller, param konsisten {deviceId} & {cmdId}
